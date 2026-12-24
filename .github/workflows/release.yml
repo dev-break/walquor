@@ -59,7 +59,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             REVISION=${{ github.sha }}
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         with:
           {
             subject-name: "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}",
