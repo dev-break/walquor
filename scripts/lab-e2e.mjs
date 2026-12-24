@@ -1,6 +1,8 @@
 // End-to-end check of a running lab: three visitors at once run the guided recovery and every failure exercise.
-// Usage: node scripts/lab-e2e.mjs [http://localhost:8090]
+// Usage: node scripts/lab-e2e.mjs [http://localhost:8090] [--one-by-one]
+// A public lab allows one visitor per address. Check it with --one-by-one.
 const base = process.argv[2] ?? 'http://localhost:8090';
+const oneByOne = process.argv.includes('--one-by-one');
 const call = async (method, path, body) => {
   const r = await fetch(`${base}/api${path}`, {
     method,
@@ -89,16 +91,16 @@ const plan = {
     await fault(s, w, 'crash');
   },
 };
-await Promise.all(
-  Object.entries(plan).map(async ([branch, fn]) => {
-    const s = await call('POST', '/sessions', { branch });
-    try {
-      await fn(s, branch);
-    } finally {
-      await call('DELETE', `/sessions/${s.id}`).catch(() => {});
-    }
-  }),
-);
+const visit = async ([branch, fn]) => {
+  const s = await call('POST', '/sessions', { branch });
+  try {
+    await fn(s, branch);
+  } finally {
+    await call('DELETE', `/sessions/${s.id}`).catch(() => {});
+  }
+};
+if (oneByOne) for (const v of Object.entries(plan)) await visit(v);
+else await Promise.all(Object.entries(plan).map(visit));
 await call('POST', '/sessions', { branch: 'nowhere' }).then(
   () => ok('security', false, 'unknown branch accepted'),
   (e) => ok('security', e.status === 422, 'unknown branch refused'),

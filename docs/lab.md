@@ -24,7 +24,7 @@ All containers run on one machine. The two storages are independent servers with
 
 - Each visitor reserves one of three databases for up to 20 minutes. When the time is over, or after six minutes without activity, the database returns to its original state.
 - Visitors choose from fixed steps. There is no field for addresses, SQL, paths or commands.
-- Internal containers are in a network without a route to the internet or the host.
+- Internal containers are in a network without a route to the internet or the host. Coolify adds one, see [Coolify](deployment/coolify.md#disaster-recovery-lab).
 - No container has the Docker socket or host directories. A small supervisor inside the worker containers of the lab can kill the worker process. The product itself contains no such function.
 - Limits exist for memory, CPU and processes, the number of sessions and requests per address, the duration of jobs and the number of kept backups.
 - The optional console account is read-only and shared: visitors cannot change its password or see each other's sessions.
@@ -38,4 +38,4 @@ Run the lab on its own machine if you can, and never with real credentials.
 node scripts/lab-e2e.mjs http://localhost:8090
 ```
 
-runs three visitors at the same time through all steps and exercises.
+runs three visitors at the same time through all steps and exercises. A public lab allows one visitor per address: add `--one-by-one` there.
