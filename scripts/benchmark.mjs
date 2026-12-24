@@ -2,6 +2,7 @@
 // Usage: node scripts/benchmark.mjs [sizes in GiB, default 0.5,2] [output=docs/results/benchmark]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
+import { branchUrl, password } from './acceptance-env.mjs';
 import { generate } from './generate-data.mjs';
 
 const sizes = (process.argv[2] ?? '0.5,2').split(',').map(Number);
@@ -28,10 +29,10 @@ const job = async (id) => {
     await new Promise((r) => setTimeout(r, 300));
   }
 };
-await call('POST', '/login', { email: 'accept@example.test', password: 'acceptance-password' });
+await call('POST', '/login', { email: 'accept@example.test', password });
 const inst = (await api('GET', '/instances')).find((i) => i.name === 'Branch 2');
 const storage = (await api('GET', '/storages'))[0].id;
-const url = 'postgres://postgres:accept@127.0.0.1:25432/clinic';
+const url = branchUrl(2, 'clinic');
 const runs = [];
 for (const size of sizes) {
   const c = new pg.Client({ connectionString: url });

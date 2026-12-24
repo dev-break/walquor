@@ -476,7 +476,7 @@ export function BackupPage() {
               >
                 <p>Cleanup and manual deletion skip held backups until the hold is released.</p>
                 <Field label="Reason">
-                  <input name="r" placeholder="Before the 2027 migration" autoFocus />
+                  <input name="r" placeholder="Before the 2027 migration" />
                 </Field>
               </Dialog>
             )}

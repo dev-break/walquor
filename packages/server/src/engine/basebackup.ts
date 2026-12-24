@@ -41,8 +41,8 @@ export function parseBackupManifest(buf: Buffer) {
   const m = JSON.parse(buf.toString('utf8'));
   const ranges = m['WAL-Ranges'] as { Timeline: number; 'Start-LSN': string; 'End-LSN': string }[];
   if (!ranges?.length) throw new JobError('manifest_mismatch', 'backup_manifest has no WAL ranges');
-  const newest = ranges.reduce((a, b) => (b.Timeline > a.Timeline ? b : a));
-  const oldest = ranges.reduce((a, b) => (b.Timeline < a.Timeline ? b : a));
+  const newest = ranges.reduce((a, b) => (b.Timeline > a.Timeline ? b : a), ranges[0]!);
+  const oldest = ranges.reduce((a, b) => (b.Timeline < a.Timeline ? b : a), ranges[0]!);
   return {
     systemIdentifier: m['System-Identifier'] ? String(m['System-Identifier']) : null,
     timeline: newest.Timeline,

@@ -217,9 +217,9 @@ try {
 
   let requests = 0;
   let errors = 0;
-  let restarting = true;
+  const done = new AbortController();
   const probe = (async () => {
-    for (; restarting; await sleep(100)) {
+    for (; !done.signal.aborted; await sleep(100)) {
       requests++;
       await fetch(`${base}/health/ready`, {
         signal: AbortSignal.timeout(3000),
@@ -240,7 +240,7 @@ try {
     ).on('exit', (c) => (c ? reject(new Error('rollout did not finish')) : resolve())),
   );
   await sleep(6000); // the last old pod is still draining
-  restarting = false;
+  done.abort();
   await probe;
   if (errors) throw new Error(`${errors} of ${requests} requests failed during the rolling restart`);
   say(`ok  rolling restart of the servers: ${requests} requests, none failed`);

@@ -39,7 +39,7 @@ export class TarTap extends Transform {
       const h = this.#header;
       this.#header = Buffer.alloc(0);
       if (h[0] === 0) continue; // end-of-archive padding
-      const name = h.toString('latin1', 0, 100).replace(/\0.*$/s, '');
+      const name = h.toString('latin1', 0, 100).split('\0', 1)[0]!;
       const size = tarNumber(h.subarray(124, 136));
       const type = h[156];
       const hasBody = type === 0 || type === 0x30;
@@ -58,11 +58,5 @@ function tarNumber(f: Buffer): number {
     for (let i = 1; i < f.length; i++) v = (v << 8n) | BigInt(f[i]!);
     return Number(v);
   }
-  return Number.parseInt(
-    f
-      .toString('latin1')
-      .replace(/[\0 ]+$/g, '')
-      .trim() || '0',
-    8,
-  );
+  return Number.parseInt(f.toString('latin1'), 8) || 0; // stops at the padding
 }

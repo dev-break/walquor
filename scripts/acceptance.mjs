@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
+import { branchUrl, password } from './acceptance-env.mjs';
 import { generate } from './generate-data.mjs';
 
 const gib = Number(process.argv[2] ?? 20);
@@ -56,9 +57,8 @@ const good = async (id) => {
   if (j.status !== 'succeeded') throw new Error(`${j.type}: ${j.error_message}`);
   return j;
 };
-const port = (n) => 25430 + n;
 const sql = async (n, text, db = 'clinic', params = []) => {
-  const c = new pg.Client({ connectionString: `postgres://postgres:accept@127.0.0.1:${port(n)}/${db}` });
+  const c = new pg.Client({ connectionString: branchUrl(n, db) });
   await c.connect();
   try {
     return (await c.query(text, params)).rows;
@@ -78,9 +78,9 @@ dc('up', '-d', '--build');
 await until('Walquor', () => fetch('http://localhost:28080/health/ready').then((r) => r.ok), 120_000);
 for (const n of [1, 2, 3]) await until(`branch ${n}`, () => sql(n, 'select 1', 'postgres'), 60_000);
 await call('POST', '/setup', {
-  token: 'accept-setup-token',
+  token: password,
   email: 'accept@example.test',
-  password: 'acceptance-password',
+  password,
   organization: 'Branches',
 });
 for (const n of [1, 2, 3])
@@ -88,12 +88,8 @@ for (const n of [1, 2, 3])
     if (e.code !== '42P04') throw e;
   });
 say(`Generating ${gib} GiB for branch 1`);
-const data = await generate(`postgres://postgres:accept@127.0.0.1:${port(1)}/clinic`, gib, 8, (t) =>
-  say(`  ${t}`),
-);
-await Promise.all(
-  [2, 3].map((n) => generate(`postgres://postgres:accept@127.0.0.1:${port(n)}/clinic`, 0.1, 2, () => {})),
-);
+const data = await generate(branchUrl(1, 'clinic'), gib, 8, (t) => say(`  ${t}`));
+await Promise.all([2, 3].map((n) => generate(branchUrl(n, 'clinic'), 0.1, 2, () => {})));
 
 await fetch('http://localhost:28790/sim/message', {
   method: 'POST',
@@ -124,7 +120,7 @@ for (const [name, endpoint] of [
     name,
     kind: 's3',
     config: { endpoint, bucket: 'walquor', region: 'us-east-1' },
-    secret: { accessKeyId: 'accept', secretAccessKey: 'accept-secret' },
+    secret: { accessKeyId: 'accept', secretAccessKey: password },
   });
   await good(r.jobId);
   storages.push(r.id);
@@ -136,7 +132,7 @@ for (const n of [1, 2, 3]) {
     host: `branch-${n}`,
     port: 5432,
     username: 'postgres',
-    password: 'accept',
+    password,
     rpoTargetSeconds: 900,
     rtoTargetSeconds: 7200,
   });

@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { BRANCHES, CHAT, cfg, ORG, sleep, STORES } from './config.ts';
+import { BRANCHES, CHAT, cfg, ORG, STORES, sleep } from './config.ts';
 import { createBuckets, setupProxies } from './infra.ts';
 import { seedBranch } from './seed.ts';
 
@@ -11,7 +11,8 @@ interface State {
   policy: string;
   slowPolicy: string;
 }
-export let state: State;
+/** Filled by bootstrap(). */
+export const state = {} as State;
 
 let cookie = '';
 async function call(method: string, path: string, body?: unknown, token?: string): Promise<any> {
@@ -66,7 +67,7 @@ export async function bootstrap() {
     .then(JSON.parse)
     .catch(() => null);
   if (saved) {
-    state = saved;
+    Object.assign(state, saved);
     await api('GET', '/instances');
     return;
   }
@@ -185,7 +186,7 @@ export async function bootstrap() {
       to: ['oncall@lab.example'],
     },
   });
-  state = { token, instances, storages, policy, slowPolicy };
+  Object.assign(state, { token, instances, storages, policy, slowPolicy });
   await mkdir(dirname(cfg.stateFile), { recursive: true });
   await writeFile(`${cfg.stateFile}.tmp`, JSON.stringify(state), { mode: 0o600 });
   await rename(`${cfg.stateFile}.tmp`, cfg.stateFile);

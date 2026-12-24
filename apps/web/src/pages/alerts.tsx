@@ -311,7 +311,7 @@ function ChannelForm({ value: v, onClose }: { value: any; onClose: () => void })
         />
       </div>
       <Field label="Name">
-        <input name="name" defaultValue={v.name} required autoFocus />
+        <input name="name" defaultValue={v.name} required />
       </Field>
       {kind === 'telegram' && (
         <>

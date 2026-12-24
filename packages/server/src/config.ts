@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { z } from 'zod';
+import { trimEndOf } from './lib/util.ts';
 
 /**
  * All runtime configuration comes from the environment. Every secret can also be
@@ -96,7 +97,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     dataDir,
     workDir: c.WALQUOR_WORK_DIR ?? `${dataDir}/work`,
     restoreDir: c.WALQUOR_RESTORE_DIR ?? `${dataDir}/restores`,
-    publicUrl: c.WALQUOR_PUBLIC_URL.replace(/\/+$/, ''),
+    publicUrl: trimEndOf(c.WALQUOR_PUBLIC_URL, '/'),
     host: c.WALQUOR_HOST,
     port: c.WALQUOR_PORT,
     trustProxy: c.WALQUOR_TRUST_PROXY,
@@ -107,13 +108,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     egressDeny: c.WALQUOR_EGRESS_DENY,
     metricsToken: c.WALQUOR_METRICS_TOKEN,
     metricsPublic: c.WALQUOR_METRICS_PUBLIC,
-    telegramApiUrl: c.WALQUOR_TELEGRAM_API_URL.replace(/\/+$/, ''),
+    telegramApiUrl: trimEndOf(c.WALQUOR_TELEGRAM_API_URL, '/'),
     worker: {
       name: c.WALQUOR_WORKER_NAME,
       concurrency: c.WALQUOR_WORKER_CONCURRENCY,
       walStreams: c.WALQUOR_WORKER_WAL_STREAMS,
       token: c.WALQUOR_WORKER_TOKEN,
-      serverUrl: c.WALQUOR_SERVER_URL?.replace(/\/+$/, ''),
+      serverUrl: c.WALQUOR_SERVER_URL && trimEndOf(c.WALQUOR_SERVER_URL, '/'),
     },
     leaseSeconds: c.WALQUOR_LEASE_SECONDS,
     pgBinRoot: c.WALQUOR_PG_BIN_ROOT,

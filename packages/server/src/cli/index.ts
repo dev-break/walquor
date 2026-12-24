@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
-import { formatBytes, formatDuration, sleep } from '../lib/util.ts';
+import { formatBytes, formatDuration, sleep, trimEndOf } from '../lib/util.ts';
 import { VERSION } from '../version.ts';
 import { adminCommand } from './admin.ts';
 
@@ -167,7 +167,7 @@ export async function runCli(argv: string[]): Promise<number> {
     if (cmd === 'admin') return await adminCommand(positionals.slice(1), o);
     if (cmd === 'login') {
       if (!o.url || !o.token || !o.org) throw new Error('login needs --url, --token and --org');
-      const c = { url: o.url.replace(/\/+$/, ''), token: o.token, org: o.org };
+      const c = { url: trimEndOf(o.url, '/'), token: o.token, org: o.org };
       await api(c, 'GET', '/instances');
       await mkdir(dirname(CONFIG), { recursive: true, mode: 0o700 });
       await writeFile(CONFIG, JSON.stringify(c, null, 2), { mode: 0o600 });

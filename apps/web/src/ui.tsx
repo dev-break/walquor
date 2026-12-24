@@ -289,7 +289,10 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
+    const d = ref.current!;
+    d.showModal();
+    // Otherwise the browser would choose the close button.
+    d.querySelector<HTMLElement>('.content :is(input, select, textarea):enabled')?.focus();
   }, []);
   const send = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -420,7 +423,7 @@ export const Confirm = ({
           </>
         }
       >
-        <input value={v} onChange={(e) => set(e.target.value)} autoFocus autoComplete="off" />
+        <input value={v} onChange={(e) => set(e.target.value)} autoComplete="off" />
       </Field>
     </Dialog>
   );

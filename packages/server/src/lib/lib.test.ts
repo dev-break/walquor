@@ -10,6 +10,7 @@ import { parseWalKey, walKey } from '../storage/layout.ts';
 import { partSizeFor } from '../storage/s3.ts';
 import { addressAllowed, assertUrlAllowed, configureEgress } from './net.ts';
 import { redact, registerSecret } from './redact.ts';
+import { byCodeUnit, trimEndOf, trimSlashes } from './util.ts';
 
 describe('configuration', () => {
   it('ignores the service address that Kubernetes puts into WALQUOR_PORT', () => {
@@ -59,6 +60,29 @@ describe('Redaction', () => {
     );
     for (const leak of ['pa55', 'abc ', 'zzz', '1ABCDEF', 'S3cr3tValue', 'wqt_', 'ABCDEFGHIJ'])
       assert.ok(!t.includes(leak), `${leak} leaked in ${t}`);
+  });
+  it('removes passwords from addresses without a user name', () => {
+    assert.equal(redact('redis://:pa55@cache/0'), 'redis://:[redacted]@cache/0');
+  });
+  it('does not block the process on long lines', () => {
+    const t = performance.now();
+    for (const part of ['a', 'a://b:', '://:', 'password ', 'X-Amz-'])
+      redact(part.repeat(200_000 / part.length));
+    assert.ok(performance.now() - t < 3000, `took ${performance.now() - t} ms`);
+  });
+});
+
+describe('Text helpers', () => {
+  it('trims slashes in linear time', () => {
+    assert.equal(trimSlashes('//a/b//'), 'a/b');
+    assert.equal(trimSlashes('///'), '');
+    assert.equal(trimEndOf('https://x/', '/'), 'https://x');
+    const t = performance.now();
+    trimEndOf(`${'/'.repeat(200_000)}x`, '/');
+    assert.ok(performance.now() - t < 1000);
+  });
+  it('sorts names without a locale', () => {
+    assert.deepEqual(['b', 'B', 'a', '10', '9'].sort(byCodeUnit), ['10', '9', 'B', 'a', 'b']);
   });
 });
 
