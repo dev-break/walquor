@@ -38,7 +38,7 @@ Version 0.1 is the first public release. It has not been proven in production. *
 - WAL-G
 - restoring single tables
 - resuming interrupted transfers
-- translations of the console and the website. The website is prepared for them
+- translations of the console. The website and the documentation exist in English, Russian and Kazakh
 
 ## Not verified by anyone
 

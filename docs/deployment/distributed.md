@@ -17,7 +17,7 @@ ENV
 docker compose up -d
 ```
 
-Set up the administrator, create a pool, add a worker with _maximum uses = 2_ through the API (or use one token per worker), then:
+Set up the administrator, create a pool, add a worker with `maxUses: 2` through the API (or use one token per worker), then:
 
 ```bash
 echo "WALQUOR_WORKER_TOKEN=wqe_…" >> .env

@@ -1,0 +1,51 @@
+---
+import { getCollection, render } from 'astro:content';
+import { LANGUAGES, type Language, prefix, texts } from '../../../i18n';
+import Base from '../../../layouts/Base.astro';
+import Notice from '../../../layouts/Notice.astro';
+import { translation } from '../../../translation';
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  return LANGUAGES.flatMap(([language]) =>
+    docs.map((source) => ({
+      params: { language: language === 'en' ? undefined : language, slug: source.id },
+      props: { source, language },
+    })),
+  );
+}
+const { source, language } = Astro.props as { source: Awaited<ReturnType<typeof getCollection<'docs'>>>[number]; language: Language };
+const t = texts[language];
+const base = `${prefix(language)}/docs`;
+const { entry, state } = await translation(source, language);
+const { Content, headings } = await render(entry);
+const title = entry.data.title ?? source.data.title;
+const description = entry.data.description ?? source.data.description;
+const all = await Promise.all(
+  (await getCollection('docs'))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map(async (d) => ({ id: d.id, section: d.data.section, title: (await translation(d, language)).entry.data.title ?? d.data.title })),
+);
+const sections = Object.entries(t.docs.sections).map(([key, name]) => [name, all.filter((d) => d.section === key)] as const);
+const flat = sections.flatMap(([, d]) => d);
+const i = flat.findIndex((d) => d.id === source.id);
+const toc = headings.filter((h) => h.depth === 2);
+const file = entry === source ? `docs/${source.id}.md` : `apps/site/translations/${language}/docs/${source.id}.md`;
+---
+<Base title={`${title} · Walquor`} description={description} {language}>
+  <div class="docs">
+    <aside>
+      <details class="docnav" open><summary>{t.docs.contents}</summary>
+        <nav aria-label={t.docs.label}>{sections.map(([s, list]) => <div><b>{s}</b>{list.map((d) => <a href={`${base}/${d.id}/`} aria-current={d.id === source.id ? 'page' : undefined}>{d.title}</a>)}</div>)}</nav>
+      </details>
+    </aside>
+    <main id="main" class="prose" lang={state === 'missing' ? 'en' : undefined}>
+      <Notice {state} {language} english={`/docs/${source.id}/`} />
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      <Content />
+      <nav class="pager" aria-label={t.docs.pager}>{flat[i - 1] && <a href={`${base}/${flat[i - 1]!.id}/`}>← {flat[i - 1]!.title}</a>}{flat[i + 1] && <a class="next" href={`${base}/${flat[i + 1]!.id}/`}>{flat[i + 1]!.title} →</a>}</nav>
+      <p class="small"><a href={`https://github.com/dev-break/walquor/edit/main/${file}`}>{t.docs.edit}</a></p>
+    </main>
+    {toc.length > 1 && <nav class="toc" aria-label={t.docs.onThisPage}><b>{t.docs.onThisPage}</b>{toc.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav>}
+  </div>
+</Base>

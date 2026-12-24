@@ -10,7 +10,7 @@ section: Operate
 3. Change the image tag. Use exact versions such as `0.1.0`, not `latest`.
 4. `docker compose pull && docker compose up -d`
 
-Migrations run automatically and only forward. Running jobs are handed back and continue on the new version. WAL archiving resumes where it stopped.
+Migrations run automatically and only forward. Running jobs are handed back and start again on the new version. WAL archiving resumes where it stopped.
 
 **Order with several components:** servers first, then workers. Replace servers one at a time. During the change, old servers keep working on the new schema as long as the release notes do not say otherwise.
 
@@ -18,4 +18,4 @@ Migrations run automatically and only forward. Running jobs are handed back and 
 
 **PostgreSQL of the metadata database:** update it like any PostgreSQL. Walquor needs version 14 or newer for it. The Compose file uses 18.
 
-**Protected servers:** after a major upgrade with `pg_upgrade`, the cluster has a new system identifier. Register it as a new instance. Backups of the old one stay available until you delete them.
+**Protected servers:** after a major upgrade with `pg_upgrade`, the cluster has a new system identifier. Register it as a new instance. Backups of the old one stay available, but the retention of their policy still applies. Put backups that you want to keep longer _On hold_, or decommission the old instance and keep its backups.

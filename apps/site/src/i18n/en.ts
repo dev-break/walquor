@@ -1,8 +1,58 @@
-/** All text of the website's own pages. A translation is a second file with the same shape. */
+/** All text of the website's own pages. The translations have the same shape. */
 export const en = {
   tagline: 'Every backup. A proven recovery.',
   lead: 'Walquor protects PostgreSQL and proves it. It takes backups, archives every change, and regularly restores the result into an isolated server to check that your data is really there.',
-  nav: { docs: 'Docs', architecture: 'Architecture', results: 'Results', github: 'GitHub' },
+  title: 'Walquor: PostgreSQL backups with proven recovery',
+  home: 'Walquor home',
+  skip: 'Skip to content',
+  language: 'Language',
+  nav: {
+    main: 'Main',
+    docs: 'Docs',
+    architecture: 'Architecture',
+    results: 'Results',
+    releases: 'Releases',
+    lab: 'Demo',
+    github: 'GitHub',
+  },
+  footer: {
+    label: 'Footer',
+    license: 'Walquor is open source under the MIT License.',
+    security: 'Security',
+    limitations: 'Limitations',
+    compatibility: 'Compatibility',
+    runbook: 'Runbook',
+    trademark:
+      'PostgreSQL is a trademark of the PostgreSQL Community Association of Canada. This project is not affiliated with it.',
+  },
+  docs: {
+    label: 'Documentation',
+    contents: 'Contents',
+    onThisPage: 'On this page',
+    pager: 'Previous and next page',
+    edit: 'Edit this page',
+    older: 'The English text of this page is newer than this translation.',
+    missing: 'This page has not been translated yet.',
+    english: 'Read it in English',
+    sections: {
+      Start: 'Start',
+      Backup: 'Backup',
+      Recovery: 'Recovery',
+      Deploy: 'Deploy',
+      Operate: 'Operate',
+      Reference: 'Reference',
+    } as Record<string, string>,
+  },
+  releasesTitle: 'Release notes',
+  releasesDescription: 'Changes in every version of Walquor.',
+  source: 'Source on GitHub',
+  recoverAlt:
+    'Recovery form of Walquor: a timeline with backups and a continuous recoverable range, and a choice of destinations',
+  recoverCaption:
+    'Choosing the moment to recover. Hatched time cannot be recovered, and Walquor does not pretend otherwise.',
+  reportAlt: 'Recovery report with passed checks, measured time per phase and recovered databases',
+  reportCaption: 'The report of a point-in-time recovery in the Disaster Recovery Lab, with synthetic data.',
+  randomValues: 'fill in random values',
   start: 'Get started',
   problemTitle: 'A backup that ended without an error is not yet a recovery',
   problem: [
@@ -46,6 +96,7 @@ export const en = {
   ],
   howNote: 'The measured time is your real RTO, not a promise from a data sheet.',
   modesTitle: 'Choose how to back up',
+  modesLink: 'Compare the modes in detail',
   modes: [
     ['', 'Logical', 'Physical', 'pgBackRest'],
     ['Any moment in time', 'No', 'Yes', 'Yes'],
@@ -55,10 +106,13 @@ export const en = {
     ['Move to a newer version', 'Yes', 'No', 'No'],
   ],
   tryTitle: 'Break something first',
-  try: 'The Disaster Recovery Lab gives you a real database to damage, and Walquor to get it back. It runs on your machine with one command.',
+  try: 'The Disaster Recovery Lab gives you a real database to damage, and Walquor to get it back. Use the public one, or run it on your own machine.',
+  tryOpen: 'Open the demo',
+  tryAbout: 'About the lab',
   honestTitle: 'Before you rely on it',
   honest:
     'Version 0.1 is a first release. It is tested against real failures, but it has no history in production and no external audit. Run it next to your current backups until it has earned your trust.',
   limits: 'Known limitations',
+  measured: 'Measured results',
 };
 export type Strings = typeof en;

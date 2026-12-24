@@ -70,7 +70,7 @@ Nothing in Walquor requires a particular provider or region, and no backup data 
 
 ## Immutable backups
 
-If a bucket has Object Lock, Walquor can set a retention period on every object it writes (_governance_ or _compliance_). This protects against ransomware and mistakes with administrator rights. Choose the period with care: compliance locks cannot be shortened by anyone.
+If a bucket has Object Lock, Walquor can set a retention period on every object it writes (_governance_ or _compliance_). This protects against ransomware and mistakes with administrator rights. In governance mode, accounts with the permission `s3:BypassGovernanceRetention` can still delete objects. Choose the period with care: compliance locks cannot be shortened by anyone.
 
 Unfinished WAL segments are uploaded again and again, so with Object Lock superseded versions stay until their lock ends.
 

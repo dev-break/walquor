@@ -24,7 +24,7 @@ Measured on 2026-12-24 with Walquor 0.1.0. Everything ran on **one laptop**, so 
 | RPO within 15 minutes | met | at most 7 s in 27 samples; large deletion confirmed by storage after 66 s |
 | Telegram message about a failed backup within 5 minutes | met | 2 s |
 
-The scheduled runs were started by the real scheduler. The test moved their due time forward instead of waiting for the night.
+The scheduled runs were started by the real scheduler. The test set their due time to an earlier moment instead of waiting for the night.
 
 ## Recovery of the large database
 

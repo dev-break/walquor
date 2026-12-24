@@ -38,7 +38,7 @@ Print this page. In an emergency, the system that shows it may be the one that i
 1. _Instance → Recover_. Choose a moment just before the mistake.
 2. Destination _Isolated sandbox_, with a check that proves the data is right. This takes the guesswork out of the time.
 3. Not right? Choose an earlier or later moment. The original is not touched.
-4. When the moment is right: destination _Database on a server_ under a **new name**.
+4. When the moment is right: destination _Database on a server_ under a **new name**. A server marked as protected is refused as a destination: choose another server, or clear _Protect this server from being a restore target_ under _Edit_ and set it again afterwards.
 5. Copy missing rows back with SQL, or switch the application to the recovered database. Prefer copying if valid data was written after the mistake.
 6. Take a full backup.
 
@@ -63,7 +63,7 @@ With a metadata backup:
 docker compose up -d metadata
 
 # 2. Fetch the newest object below walquor/v1/_metadata/ and decrypt it
-age -d walquor-recovery-kit-ORG.age | jq -r '.ageIdentities[]' > keys.txt
+age -d walquor-recovery-kit.age | jq -r '.ageIdentities[]' > keys.txt
 age -d -i keys.txt 2027-01-31T02-00-00-000Z.dump.age > metadata.dump
 
 # 3. Load it, then start Walquor
@@ -88,7 +88,7 @@ All you need: the storage, the recovery kit, and standard tools. `walquor-recove
 
 ```bash
 # 1. Keys
-age -d walquor-recovery-kit-ORG.age | jq -r '.ageIdentities[]' > keys.txt && chmod 600 keys.txt
+age -d walquor-recovery-kit.age | jq -r '.ageIdentities[]' > keys.txt && chmod 600 keys.txt
 
 # 2. A local copy of the repository
 aws s3 sync s3://BUCKET/PREFIX ./repo        # add --endpoint-url for other providers
@@ -121,14 +121,17 @@ And one physical backup without the script:
 mkdir -m 700 data
 age -d -i keys.txt base.tar.zst.age | zstd -dc | tar -xpf - -C data
 pg_verifybackup -n data
-# For PITR: decrypt the WAL files the same way into one directory, name them by their first 24 characters,
-# set restore_command and recovery_target_time, create recovery.signal, start PostgreSQL.
+# For PITR, better use the script. By hand, decrypt the WAL files the same way into one directory with these names:
+#   SEGMENT.HASH…           the first 24 characters
+#   TIMELINE.history.HASH…  the first 8 characters and .history, needed to follow a timeline switch
+#   SEGMENT.partial.LSN…    the first 24 characters, only the one with the highest LSN and only without a full segment
+# Then set restore_command and recovery_target_time, create recovery.signal, start PostgreSQL.
 ```
 
 ## E. Lost or damaged storage
 
 1. The other storage still has everything. Recoveries use it automatically.
-2. Replace the storage: add the new one, put it into the policies, remove the old one from them. Walquor copies all backups over.
+2. Replace the storage: add the new one, put it into the policies, remove the old one from them. Walquor copies the backups of these policies over. Backups made with pgBackRest are not copied, because it has its own repositories.
 3. For a single damaged copy, do nothing: it is replaced automatically. Find out why it was damaged.
 
 ## Drills

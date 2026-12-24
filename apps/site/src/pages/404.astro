@@ -1,4 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Page not found · Walquor" description="This page does not exist."><main id="main" class="prose narrow"><h1>Page not found</h1><p>The address does not match any page. Try the <a href="/docs/getting-started/">documentation</a>.</p></main></Base>
+<Base title="Page not found · Walquor" description="This page does not exist." translated={false}>
+  <main id="main" class="prose narrow">
+    <h1>Page not found</h1>
+    <p>The address does not match any page. Try the <a href="/docs/getting-started/">documentation</a>.</p>
+    <p lang="ru">Такой страницы нет. Попробуйте <a href="/ru/docs/getting-started/">документацию</a>.</p>
+    <p lang="kk">Мұндай бет жоқ. <a href="/kk/docs/getting-started/">Құжаттаманы</a> ашып көріңіз.</p>
+  </main>
+</Base>

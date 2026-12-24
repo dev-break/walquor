@@ -46,7 +46,7 @@ Organizations are separated from each other. A request for a foreign resource ge
 
 ## Audit log
 
-Who did what, when, to what, from where, and with which result. The database refuses changes and deletions. Every entry contains a hash of the one before it, and _Verify chain_ finds altered, removed or inserted entries.
+Who did what, when, to what, from where, and with which result. The database refuses changes and deletions. Every entry contains a hash of the one before it, and _Verify chain_ finds altered, removed or inserted entries. Only an administrator of the installation sees this button.
 
 **Limits:** somebody with full control of the database can turn off the protection, rewrite entries _and_ recompute all later hashes. Entries cut off at the end are not detected. If you need proof against administrators, export the log regularly to a system that they do not control.
 

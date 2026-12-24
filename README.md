@@ -16,6 +16,10 @@ Open-source, cloud-native PostgreSQL protection. From a single VPS to enterprise
   <a href="docs/limitations.md">Limitations</a>
 </p>
 
+<p align="center">
+  Website and documentation: <a href="https://walquor.devbreak.dev">English</a> · <a href="https://walquor.devbreak.dev/ru/">Русский</a> · <a href="https://walquor.devbreak.dev/kk/">Қазақша</a>
+</p>
+
 ---
 
 Backup jobs tell you that they have finished. They do not tell you that a file was damaged later, that a piece of the write-ahead log is missing, or that nobody has the key any more.

@@ -1,0 +1,13 @@
+---
+import { getEntry, render } from 'astro:content';
+import { languageOf, languagePaths, texts } from '../../i18n';
+import Base from '../../layouts/Base.astro';
+import Notice from '../../layouts/Notice.astro';
+import { translation } from '../../translation';
+export const getStaticPaths = languagePaths;
+const language = languageOf(Astro.params.language);
+const t = texts[language];
+const { entry, state } = await translation((await getEntry('changelog', 'changelog'))!, language);
+const { Content } = await render(entry);
+---
+<Base title={`${t.releasesTitle} · Walquor`} description={t.releasesDescription} {language}><main id="main" class="prose narrow"><Notice {state} {language} english="/releases/" /><Content /></main></Base>

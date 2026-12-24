@@ -80,19 +80,43 @@ header.site a {
 header.site svg {
   display: block;
 }
-nav[aria-label="Main"] {
+nav.main {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
   font-size: 15px;
 }
-nav[aria-label="Main"] a {
+nav.main a {
   text-decoration: none;
   color: var(--t2);
 }
-nav[aria-label="Main"] a:hover,
-nav[aria-label="Main"] a[aria-current] {
+nav.main a:hover,
+nav.main a[aria-current] {
   color: var(--text);
+}
+nav.languages {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+}
+nav.languages a {
+  text-decoration: none;
+  color: var(--t2);
+  padding: 4px 0;
+}
+nav.languages a:hover,
+nav.languages a[aria-current] {
+  color: var(--text);
+}
+nav.languages a[aria-current] {
+  font-weight: 640;
+}
+.notice {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 15px;
 }
 footer.site {
   border-top: 1px solid var(--line);
@@ -470,7 +494,7 @@ thead th {
     padding-left: 18px;
     padding-right: 18px;
   }
-  nav[aria-label="Main"] {
+  nav.main {
     gap: 8px 18px;
   }
   .docnav {

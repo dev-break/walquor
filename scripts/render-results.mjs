@@ -38,7 +38,7 @@ Measured on ${a.generatedAt.slice(0, 10)} with Walquor 0.1.0. Everything ran on 
 |---|---|---|
 ${a.criteria.map((c) => `| ${c.name} | ${c.passed ? 'met' : '**not met**'} | ${c.measured} |`).join('\n')}
 
-The scheduled runs were started by the real scheduler. The test moved their due time forward instead of waiting for the night.
+The scheduled runs were started by the real scheduler. The test set their due time to an earlier moment instead of waiting for the night.
 
 ## Recovery of the large database
 
