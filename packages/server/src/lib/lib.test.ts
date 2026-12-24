@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { loadConfig } from '../config.ts';
 import { decryptWithPassphrase, encryptWithPassphrase, generateKeyPair, isRecipient } from '../crypto/age.ts';
-import { hashPassword, SecretBox, verifyPassword } from '../crypto/secrets.ts';
+import { hashPassword, loadSecretBox, SecretBox, verifyPassword } from '../crypto/secrets.ts';
 import { evaluate } from '../engine/checks.ts';
 import { TarTap } from '../engine/tar-tap.ts';
 import { parseWalKey, walKey } from '../storage/layout.ts';
@@ -36,6 +39,23 @@ describe('Secrets', () => {
     assert.equal(rotated.open(s, 'c'), 'x');
     assert.equal(rotated.isCurrent(s), false);
     assert.throws(() => new SecretBox(k2).open(s, 'c'), /unknown master key/);
+  });
+  it('creates a master key once and never replaces it', () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'wq-key-'));
+    const c = { role: 'all', dataDir, previousMasterKeys: [] } as unknown as Parameters<
+      typeof loadSecretBox
+    >[0];
+    try {
+      const sealed = loadSecretBox(c).seal('x', 'c');
+      const key = readFileSync(join(dataDir, 'master.key'), 'utf8');
+      assert.equal(loadSecretBox(c).open(sealed, 'c'), 'x');
+      assert.equal(readFileSync(join(dataDir, 'master.key'), 'utf8'), key);
+      writeFileSync(join(dataDir, 'master.key'), '');
+      assert.throws(() => loadSecretBox(c), 'a damaged key is an error, not a reason for a new one');
+      assert.equal(readFileSync(join(dataDir, 'master.key'), 'utf8'), '');
+    } finally {
+      rmSync(dataDir, { recursive: true });
+    }
   });
   it('hashes passwords', async () => {
     const h = await hashPassword('correct horse');

@@ -6,7 +6,7 @@ import {
   scrypt,
   timingSafeEqual,
 } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import type { Config } from '../config.ts';
 import { log } from '../lib/log.ts';
@@ -81,10 +81,12 @@ export function loadSecretBox(c: Config): SecretBox {
   if (!key) {
     const file = `${c.dataDir}/master.key`;
     if (c.role !== 'all') throw new Error('WALQUOR_MASTER_KEY is required when WALQUOR_ROLE=server');
-    if (existsSync(file)) key = readFileSync(file, 'utf8').trim();
-    else {
+    try {
+      key = readFileSync(file, 'utf8').trim();
+    } catch (e: any) {
+      if (e.code !== 'ENOENT') throw e;
       key = randomBytes(32).toString('base64');
-      writeFileSync(file, `${key}\n`, { mode: 0o600, flag: 'wx' });
+      writeFileSync(file, `${key}\n`, { mode: 0o600, flag: 'wx' }); // never replaces a key
       log.warn(
         { file },
         'Generated a new master key. Back it up: stored credentials cannot be read without it',

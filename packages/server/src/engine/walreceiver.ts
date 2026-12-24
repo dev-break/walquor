@@ -534,8 +534,11 @@ export class WalReceiver {
     const segStart = segmentStart(segno, o.segmentSize);
     if (pos <= segStart || pos > segStart + BigInt(o.segmentSize)) return;
     const buf = Buffer.alloc(o.segmentSize);
-    if (!existsSync(f.file)) return;
-    const h = await open(f.file, 'r');
+    const h = await open(f.file, 'r').catch((e) => {
+      if (e.code === 'ENOENT') return null; // completed meanwhile
+      throw e;
+    });
+    if (!h) return;
     try {
       const { bytesRead } = await h.read(buf, 0, o.segmentSize, 0);
       if (bytesRead < Number(pos - segStart)) return;
