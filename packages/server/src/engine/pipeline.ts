@@ -155,6 +155,24 @@ export interface OpenOptions {
   onBytes?: (bytes: number) => void;
 }
 
+/**
+ * Connects a download to the pipeline and remembers when the download itself failed. The tools behind it see such a
+ * failure as input that ends too early, which looks exactly like a damaged object.
+ */
+function download(body: Readable, into: Transform): () => Error | null {
+  let failure: Error | null = null;
+  const fail = (e: Error) => {
+    if (!into.destroyed) failure ??= e;
+    into.destroy(e);
+  };
+  into.on('error', () => {});
+  into.on('close', () => body.destroy());
+  body.on('error', fail);
+  body.on('close', () => body.readableEnded || fail(new Error('the connection was closed early')));
+  body.pipe(into);
+  return () => failure;
+}
+
 /** storage → sha256 → age → zstd → sink. Resolves only when content and checksums are confirmed. */
 export async function readStream(
   o: OpenOptions,
@@ -169,7 +187,8 @@ export async function readStream(
   plain.on('error', () => {});
   const age = decryptProc(o.identityFile, signal);
   const timer = o.timer ?? new WaitTimer();
-  const tasks: Promise<unknown>[] = [pipeline(body, timer, cipher, age.stdin, { signal }), age.done];
+  const failed = download(body, timer);
+  const tasks: Promise<unknown>[] = [pipeline(timer, cipher, age.stdin, { signal }), age.done];
   let out = guarded(age);
   if (o.decompress) {
     const z = start('zstd', ['-q', '-d', '-c'], { stdin: true, signal });
@@ -181,6 +200,15 @@ export async function readStream(
   try {
     await together(ctrl, tasks);
   } catch (e: any) {
+    // Neither says anything about the copy, so it must not be reported as damaged.
+    if (o.signal?.aborted) throw new JobError('aborted', 'Cancelled', { cause: e });
+    const lost = failed();
+    if (lost && lost.name !== 'AbortError')
+      throw lost instanceof JobError
+        ? lost
+        : new JobError('storage_unavailable', `Reading ${o.key} was interrupted: ${lost.message}`, {
+            cause: lost,
+          });
     if (e?.code === 'age_failed') {
       if (/no identity matched/.test(e.message))
         throw new JobError('wrong_key', `The available private keys cannot decrypt ${o.key}`, {

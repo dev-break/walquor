@@ -297,6 +297,15 @@ export async function recoverPhysical(
       sb = make();
       await sb.configure(recovery({ type: 'latest' }));
       await sb.start(o.timeoutMs);
+      if (feed && !feed.readToEnd)
+        throw (
+          feed.error ??
+          new JobError(
+            'recovery_incomplete',
+            'PostgreSQL stopped before the end of the stored WAL; later transactions would be missing',
+            { retryable: false },
+          )
+        );
       stop = `at the end of WAL, no commits between the last record and ${(o.target as any).value}`;
     }
     const row = (

@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may contain incompatible changes. They are marked.
 
+## Unreleased
+
+**Version 0.1.0 can restore too little data and still report success.** This affects physical backups that are restored to a moment in time. Do not use 0.1.0 for such a restore.
+
+It happens when the number of WAL segments since the server was created gains a digit between the backup and the newest stored WAL, for example from 9 to 10 or from 999 to 1000. The restored database then has the state of the backup, without later transactions. The stored backups and WAL are complete and need no repair. Restores to the latest state are not affected.
+
+- Fixed: the WAL files of a restore are read in the right order
+- New check: a restore to a moment in time fails if PostgreSQL has not read all WAL up to that moment
+- Fixed: a cancelled restore or a lost connection to the storage no longer marks good copies as damaged
+- Fixed: a failed copy of a WAL file on the worker, for example on a full disk, stops the restore
+
 ## 0.1.0 (2026-12-24)
 
 First public version. It has not been used in production yet. Run it next to your existing backups, not instead of them.
