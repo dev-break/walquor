@@ -5,6 +5,8 @@ updates:
       directory: /,
       schedule: { interval: weekly },
       groups: { minor: { update-types: [minor, patch] } },
+      # The types follow the Node.js version that runs Walquor.
+      ignore: [{ dependency-name: "@types/node", update-types: ["version-update:semver-major"] }],
     }
   - {
       package-ecosystem: github-actions,
