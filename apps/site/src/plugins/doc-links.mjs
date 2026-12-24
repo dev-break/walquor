@@ -7,9 +7,10 @@ import { splitFences } from './fences.mjs';
 function anchors(file) {
   const slugger = new GithubSlugger();
   const { prose } = splitFences(readFileSync(file, 'utf8'));
-  return [...prose.matchAll(/^#+ (.+)$/gm)].map((m) =>
-    slugger.slug(m[1].replace(/[`*]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')),
-  );
+  return prose
+    .split('\n')
+    .filter((line) => /^#+ /.test(line))
+    .map((line) => slugger.slug(line.slice(line.indexOf(' ') + 1).replaceAll(/[`*]/g, '')));
 }
 
 /**
