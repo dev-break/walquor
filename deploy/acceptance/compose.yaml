@@ -4,7 +4,7 @@ name: walquor-acceptance
 
 x-branch: &branch
   image: postgres:${ACCEPT_PG:-18}
-  environment: { POSTGRES_PASSWORD: accept }
+  environment: { POSTGRES_PASSWORD: "${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}" }
   command:
     [
       "postgres",
@@ -35,7 +35,8 @@ services:
   metadata:
     {
       image: "postgres:18",
-      environment: { POSTGRES_USER: walquor, POSTGRES_PASSWORD: accept },
+      environment:
+        { POSTGRES_USER: walquor, POSTGRES_PASSWORD: "${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}" },
       healthcheck: { test: ["CMD-SHELL", "pg_isready -U walquor"], interval: 2s, retries: 30 },
     }
   s3-a:
@@ -50,7 +51,8 @@ services:
         "-volume.max=120",
         "-ip.bind=0.0.0.0",
       ]
-    environment: { AWS_ACCESS_KEY_ID: accept, AWS_SECRET_ACCESS_KEY: accept-secret }
+    environment:
+      { AWS_ACCESS_KEY_ID: accept, AWS_SECRET_ACCESS_KEY: "${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}" }
     volumes: ["s3a:/data"]
   s3-b:
     image: versity/versitygw:v1.12.0
@@ -60,7 +62,12 @@ services:
         "-c",
         "mkdir -p /data/s3/walquor /data/meta && exec versitygw posix --sidecar /data/meta /data/s3",
       ]
-    environment: { ROOT_ACCESS_KEY: accept, ROOT_SECRET_KEY: accept-secret, VGW_PORT: ":7070" }
+    environment:
+      {
+        ROOT_ACCESS_KEY: accept,
+        ROOT_SECRET_KEY: "${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}",
+        VGW_PORT: ":7070",
+      }
     volumes: ["s3b:/data"]
   tgfake: { image: "ghcr.io/evilfreelancer/tgfake:1.8.0", ports: ["127.0.0.1:28790:18790"] }
   walquor:
@@ -70,8 +77,8 @@ services:
     environment:
       {
         WALQUOR_ROLE: all,
-        WALQUOR_DATABASE_URL: "postgres://walquor:accept@metadata:5432/walquor",
-        WALQUOR_SETUP_TOKEN: accept-setup-token,
+        WALQUOR_DATABASE_URL: "postgres://walquor:${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}@metadata:5432/walquor",
+        WALQUOR_SETUP_TOKEN: "${ACCEPT_PASSWORD:?run scripts/acceptance.mjs}",
         WALQUOR_TELEGRAM_API_URL: "http://tgfake:18790",
         WALQUOR_SCHEDULER_TICK_MS: "1000",
         WALQUOR_MONITOR_TICK_MS: "3000",

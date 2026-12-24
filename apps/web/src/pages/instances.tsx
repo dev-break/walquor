@@ -304,7 +304,7 @@ export function InstanceForm({
       busy={save.isPending}
     >
       <Field label="Name">
-        <input name="name" defaultValue={v.name} required autoFocus placeholder="orders-production" />
+        <input name="name" defaultValue={v.name} required placeholder="orders-production" />
       </Field>
       <div className="grid">
         <Field label="Host" hint="As seen from the worker, not from your browser">
@@ -1385,7 +1385,7 @@ function ChecksTab({ i }: { i: any }) {
           }
         >
           <Field label="Name">
-            <input name="name" required autoFocus placeholder="Orders from the last day exist" />
+            <input name="name" required placeholder="Orders from the last day exist" />
           </Field>
           <Field label="Database">
             <select name="database">

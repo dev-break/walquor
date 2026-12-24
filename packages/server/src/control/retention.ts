@@ -105,7 +105,7 @@ async function planWal(q: Queryable, instanceId: string, dests: any[], plans: St
   for (const o of orphans) if (floors.has(o.storage_id)) lower(o.storage_id, o.lsn);
   const all = [...floors.values()];
   // biome-ignore lint/complexity/useMathMinMax: these are bigints
-  const global = all.length ? all.reduce((a, b) => (a < b ? a : b)) : null;
+  const global = all.length ? all.reduce((a, b) => (a < b ? a : b), all[0]!) : null;
   const seen = new Set<string>();
   for (const p of physical) {
     const floor = floors.get(p.storageId);

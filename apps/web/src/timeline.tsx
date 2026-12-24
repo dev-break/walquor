@@ -141,7 +141,13 @@ export function Timeline({
           viewBox={`0 0 ${w} ${H}`}
           height={H}
           tabIndex={onPick ? 0 : undefined}
-          role="img"
+          role={onPick ? 'slider' : 'img'}
+          {...(onPick && {
+            'aria-valuemin': start,
+            'aria-valuemax': now,
+            'aria-valuenow': sel ?? now,
+            'aria-valuetext': value ? at(value, { seconds: true }) : 'No moment selected',
+          })}
           aria-label={`Recovery timeline. ${data.windows.length} recoverable windows. ${data.latestRecoverable ? `Latest recoverable point ${at(data.latestRecoverable)}` : 'Nothing is recoverable yet'}`}
           onPointerMove={(e) => {
             const px = pos(e);

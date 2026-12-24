@@ -1,7 +1,8 @@
 /** Removes credentials from any text before it reaches logs, job events, alerts or API responses. */
 const PATTERNS: [RegExp, string][] = [
   [/AGE-SECRET-KEY-1[0-9A-Z]+/gi, 'AGE-SECRET-KEY-[redacted]'],
-  [/([a-z][a-z0-9+.-]*:\/\/[^:/\s@]+:)[^@\s]+@/gi, '$1[redacted]@'],
+  // The lengths are limited: without that, a long line without spaces blocks the process for seconds.
+  [/(:\/\/[^:/\s@]{0,256}:)[^@\s]{1,2048}@/g, '$1[redacted]@'],
   [/\b(bot)\d{5,}:[\w-]{20,}/g, '$1[redacted]'],
   [
     /\b(password|passwd|pwd|secret|token|access[_-]?key[_-]?id|secret[_-]?access[_-]?key|cipher[_-]?pass)\b(["']?\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s,;}]+)/gi,

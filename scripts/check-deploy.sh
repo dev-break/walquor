@@ -2,7 +2,7 @@
 # Validates every compose file and renders the Helm chart in several configurations.
 set -eu
 cd "$(dirname "$0")/.."
-export WALQUOR_DB_PASSWORD=x WALQUOR_MASTER_KEY=x WALQUOR_SETUP_TOKEN=x LAB_BRANCH_PASSWORD=x LAB_S3_SECRET_KEY=x LAB_SETUP_TOKEN=x LAB_ADMIN_PASSWORD=x LAB_MASTER_KEY=x
+export WALQUOR_DB_PASSWORD=x WALQUOR_MASTER_KEY=x WALQUOR_SETUP_TOKEN=x LAB_BRANCH_PASSWORD=x LAB_S3_SECRET_KEY=x LAB_SETUP_TOKEN=x LAB_ADMIN_PASSWORD=x LAB_MASTER_KEY=x ACCEPT_PASSWORD=x
 for f in compose.yaml deploy/distributed/compose.yaml deploy/lab/compose.yaml deploy/site/compose.yaml deploy/acceptance/compose.yaml; do
   docker compose -f "$f" config -q && echo "ok  $f"
 done

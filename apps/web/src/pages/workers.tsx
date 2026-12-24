@@ -177,7 +177,7 @@ export function Workers() {
             inbound access is needed.
           </p>
           <Field label="Name">
-            <input name="name" required autoFocus placeholder="almaty-dc1" />
+            <input name="name" required placeholder="almaty-dc1" />
           </Field>
           <Field label="Description">
             <input name="description" />

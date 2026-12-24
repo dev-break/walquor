@@ -19,6 +19,7 @@ import { Upload } from '@aws-sdk/lib-storage';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { JobError } from '../lib/errors.ts';
 import { assertUrlAllowed, guardedLookup } from '../lib/net.ts';
+import { trimSlashes } from '../lib/util.ts';
 import { Meter } from './hash.ts';
 import type {
   DeleteResult,
@@ -71,7 +72,7 @@ export class S3Store implements ObjectStore {
   constructor(cfg: S3Config, secret: S3Secret) {
     if (cfg.endpoint) assertUrlAllowed(cfg.endpoint);
     this.#cfg = cfg;
-    this.#prefix = cfg.prefix ? `${cfg.prefix.replace(/^\/+|\/+$/g, '')}/` : '';
+    this.#prefix = cfg.prefix ? `${trimSlashes(cfg.prefix)}/` : '';
     const agent = { keepAlive: true, maxSockets: 32, lookup: guardedLookup };
     this.client = new S3Client({
       region: cfg.region || 'us-east-1',

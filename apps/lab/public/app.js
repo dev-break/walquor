@@ -623,4 +623,4 @@ async function poll() {
   render();
   setTimeout(poll, s?.busy ? 900 : 2500);
 }
-poll();
+void poll();

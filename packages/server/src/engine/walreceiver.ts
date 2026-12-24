@@ -16,7 +16,7 @@ import {
   segnoOf,
 } from '../lib/lsn.ts';
 import { type Proc, start } from '../lib/proc.ts';
-import { mapLimit, sleep } from '../lib/util.ts';
+import { byCodeUnit, mapLimit, sleep } from '../lib/util.ts';
 import { pgBin } from '../pg/binaries.ts';
 import { connectPg, libpqEnv, type PgTarget } from '../pg/connect.ts';
 import { identifySystem, timelineHistory } from '../pg/inspect.ts';
@@ -375,7 +375,7 @@ export class WalReceiver {
       o.host.event('info', `Archived timeline history ${f}`);
     }
     // Oldest first, a few in parallel, but recorded strictly in order so the durable position never skips a segment.
-    const done = files.filter((f) => /^[0-9A-F]{24}$/.test(f)).sort();
+    const done = files.filter((f) => /^[0-9A-F]{24}$/.test(f)).sort(byCodeUnit);
     const batch = done.slice(0, 8);
     if (!batch.length) return 0;
     let pending = done.length;
@@ -517,7 +517,7 @@ export class WalReceiver {
   async #partialFile() {
     const f = (await readdir(this.#o.dir))
       .filter((x) => x.endsWith('.partial'))
-      .sort()
+      .sort(byCodeUnit)
       .at(-1);
     return f ? { file: join(this.#o.dir, f), name: f.slice(0, 24) } : null;
   }
@@ -534,8 +534,11 @@ export class WalReceiver {
     const segStart = segmentStart(segno, o.segmentSize);
     if (pos <= segStart || pos > segStart + BigInt(o.segmentSize)) return;
     const buf = Buffer.alloc(o.segmentSize);
-    if (!existsSync(f.file)) return;
-    const h = await open(f.file, 'r');
+    const h = await open(f.file, 'r').catch((e) => {
+      if (e.code === 'ENOENT') return null; // completed meanwhile
+      throw e;
+    });
+    if (!h) return;
     try {
       const { bytesRead } = await h.read(buf, 0, o.segmentSize, 0);
       if (bytesRead < Number(pos - segStart)) return;

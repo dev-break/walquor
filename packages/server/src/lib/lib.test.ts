@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { loadConfig } from '../config.ts';
 import { decryptWithPassphrase, encryptWithPassphrase, generateKeyPair, isRecipient } from '../crypto/age.ts';
-import { hashPassword, SecretBox, verifyPassword } from '../crypto/secrets.ts';
+import { hashPassword, loadSecretBox, SecretBox, verifyPassword } from '../crypto/secrets.ts';
 import { evaluate } from '../engine/checks.ts';
 import { TarTap } from '../engine/tar-tap.ts';
 import { parseWalKey, walKey } from '../storage/layout.ts';
 import { partSizeFor } from '../storage/s3.ts';
 import { addressAllowed, assertUrlAllowed, configureEgress } from './net.ts';
 import { redact, registerSecret } from './redact.ts';
+import { byCodeUnit, trimEndOf, trimSlashes } from './util.ts';
 
 describe('configuration', () => {
   it('ignores the service address that Kubernetes puts into WALQUOR_PORT', () => {
@@ -36,6 +40,23 @@ describe('Secrets', () => {
     assert.equal(rotated.isCurrent(s), false);
     assert.throws(() => new SecretBox(k2).open(s, 'c'), /unknown master key/);
   });
+  it('creates a master key once and never replaces it', () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'wq-key-'));
+    const c = { role: 'all', dataDir, previousMasterKeys: [] } as unknown as Parameters<
+      typeof loadSecretBox
+    >[0];
+    try {
+      const sealed = loadSecretBox(c).seal('x', 'c');
+      const key = readFileSync(join(dataDir, 'master.key'), 'utf8');
+      assert.equal(loadSecretBox(c).open(sealed, 'c'), 'x');
+      assert.equal(readFileSync(join(dataDir, 'master.key'), 'utf8'), key);
+      writeFileSync(join(dataDir, 'master.key'), '');
+      assert.throws(() => loadSecretBox(c), 'a damaged key is an error, not a reason for a new one');
+      assert.equal(readFileSync(join(dataDir, 'master.key'), 'utf8'), '');
+    } finally {
+      rmSync(dataDir, { recursive: true });
+    }
+  });
   it('hashes passwords', async () => {
     const h = await hashPassword('correct horse');
     assert.ok(await verifyPassword('correct horse', h));
@@ -59,6 +80,29 @@ describe('Redaction', () => {
     );
     for (const leak of ['pa55', 'abc ', 'zzz', '1ABCDEF', 'S3cr3tValue', 'wqt_', 'ABCDEFGHIJ'])
       assert.ok(!t.includes(leak), `${leak} leaked in ${t}`);
+  });
+  it('removes passwords from addresses without a user name', () => {
+    assert.equal(redact('redis://:pa55@cache/0'), 'redis://:[redacted]@cache/0');
+  });
+  it('does not block the process on long lines', () => {
+    const t = performance.now();
+    for (const part of ['a', 'a://b:', '://:', 'password ', 'X-Amz-'])
+      redact(part.repeat(200_000 / part.length));
+    assert.ok(performance.now() - t < 3000, `took ${performance.now() - t} ms`);
+  });
+});
+
+describe('Text helpers', () => {
+  it('trims slashes in linear time', () => {
+    assert.equal(trimSlashes('//a/b//'), 'a/b');
+    assert.equal(trimSlashes('///'), '');
+    assert.equal(trimEndOf('https://x/', '/'), 'https://x');
+    const t = performance.now();
+    trimEndOf(`${'/'.repeat(200_000)}x`, '/');
+    assert.ok(performance.now() - t < 1000);
+  });
+  it('sorts names without a locale', () => {
+    assert.deepEqual(['b', 'B', 'a', '10', '9'].sort(byCodeUnit), ['10', '9', 'B', 'a', 'b']);
   });
 });
 

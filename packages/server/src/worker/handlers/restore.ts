@@ -26,7 +26,7 @@ import { pgTimestamp, type RecoveryTarget, Sandbox } from '../../engine/sandbox.
 import { JobError } from '../../lib/errors.ts';
 import { parseLsn } from '../../lib/lsn.ts';
 import { run } from '../../lib/proc.ts';
-import { formatBytes } from '../../lib/util.ts';
+import { formatBytes, trimEndOf } from '../../lib/util.ts';
 import { pgBin } from '../../pg/binaries.ts';
 import { connectPg, libpqEnv, quoteIdent, quoteLiteral, withPg } from '../../pg/connect.ts';
 import { openStore } from '../../storage/index.ts';
@@ -448,10 +448,12 @@ async function loadIntoInstance(
   const admin = await connectPg(dest.target, { app: 'walquor-restore', statementTimeoutMs: 120_000 });
   const suffix = randomBytes(4).toString('hex');
   const fit = (base: string, tail: string) =>
-    Buffer.from(base)
-      .subarray(0, 63 - tail.length)
-      .toString('utf8')
-      .replace(/\uFFFD+$/, '') + tail;
+    trimEndOf(
+      Buffer.from(base)
+        .subarray(0, 63 - tail.length)
+        .toString('utf8'),
+      '\uFFFD',
+    ) + tail;
   const temp = fit(target.database, `__wq_${suffix}`);
   let created = false;
   try {

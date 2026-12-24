@@ -15,7 +15,7 @@ function start() {
   if (stopping) return;
   if (!existsSync(file)) return void setTimeout(start, 1000);
   // Own process group: killing it also ends pg_basebackup, pg_receivewal and sandboxes, as a power failure would.
-  child = spawn('walquor', ['start'], {
+  child = spawn('/usr/local/bin/walquor', ['start'], {
     stdio: 'inherit',
     detached: true,
     env: { ...process.env, WALQUOR_WORKER_TOKEN: readFileSync(file, 'utf8').trim() },

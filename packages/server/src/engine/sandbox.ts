@@ -257,13 +257,12 @@ export class Sandbox {
 
 export async function controlData(major: number, dataDir: string): Promise<Record<string, string>> {
   const out = await run(pgBin(major, 'pg_controldata'), ['-D', dataDir]);
-  return Object.fromEntries(
-    out
-      .split('\n')
-      .map((l) => l.match(/^(.+?):\s+(.*)$/))
-      .filter((m): m is RegExpMatchArray => Boolean(m))
-      .map((m) => [m[1]!, m[2]!]),
-  );
+  const fields: Record<string, string> = {};
+  for (const line of out.split('\n')) {
+    const i = line.search(/:\s/);
+    if (i > 0) fields[line.slice(0, i)] = line.slice(i + 1).trim();
+  }
+  return fields;
 }
 export const readPgVersion = async (dataDir: string) =>
   Number((await readFile(join(dataDir, 'PG_VERSION'), 'utf8')).trim());

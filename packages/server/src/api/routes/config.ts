@@ -11,7 +11,7 @@ import { nextRun, validTimezone } from '../../domain/schedule.ts';
 import { PolicySpec, Retention } from '../../domain/spec.ts';
 import { conflict, invalid, notFound } from '../../lib/errors.ts';
 import { assertUrlAllowed } from '../../lib/net.ts';
-import { randomToken } from '../../lib/util.ts';
+import { randomToken, trimEndOf, trimSlashes } from '../../lib/util.ts';
 import type { Define } from '../app.ts';
 import { actorOf } from '../principal.ts';
 
@@ -178,8 +178,8 @@ export function configRoutes(define: Define, s: Services) {
   ) => {
     const place = (kind: string, c: any) =>
       kind === 's3'
-        ? `s3:${c.endpoint ? new URL(c.endpoint).host : 'aws'}/${c.bucket}/${(c.prefix ?? '').replace(/^\/+|\/+$/g, '')}/`
-        : `fs:${c.path.replace(/\/+$/, '')}/`;
+        ? `s3:${c.endpoint ? new URL(c.endpoint).host : 'aws'}/${c.bucket}/${trimSlashes(c.prefix ?? '')}/`
+        : `fs:${trimEndOf(c.path, '/')}/`;
     const mine = place(b.kind, b.config);
     const rows = (
       await q.query('select id, name, kind, config from storages where org_id = $1', [orgIdValue])

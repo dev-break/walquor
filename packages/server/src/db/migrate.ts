@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { log } from '../lib/log.ts';
+import { byCodeUnit } from '../lib/util.ts';
 import type { Db } from './pool.ts';
 
 /**
@@ -12,7 +13,7 @@ export async function migrate(db: Db) {
   const dir = fileURLToPath(new URL('./migrations/', import.meta.url));
   const files = readdirSync(dir)
     .filter((f) => f.endsWith('.sql'))
-    .sort();
+    .sort(byCodeUnit);
   const c = await db.pool.connect();
   try {
     await c.query("select pg_advisory_lock(hashtextextended('walquor:migrate', 0))");

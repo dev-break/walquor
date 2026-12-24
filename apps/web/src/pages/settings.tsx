@@ -205,7 +205,7 @@ export function Members() {
           onSubmit={(f) => add.mutate({ email: f.get('email'), role })}
         >
           <Field label="Email">
-            <input name="email" type="email" required autoFocus />
+            <input name="email" type="email" required />
           </Field>
           <Field label="Role" hint={ROLE_TEXT[role]}>
             <select value={role} onChange={(e) => setRole(e.target.value)}>
@@ -243,7 +243,7 @@ export function Members() {
           }
         >
           <Field label="Name">
-            <input name="name" required autoFocus placeholder="CI pipeline" />
+            <input name="name" required placeholder="CI pipeline" />
           </Field>
           <div className="grid">
             <Field label="Role">
@@ -420,7 +420,7 @@ export function Keys() {
             standard tools <code>age</code>, <code>zstd</code> and PostgreSQL you can restore without Walquor.
           </p>
           <Field label="Passphrase" hint="At least 16 characters">
-            <input name="p" type="password" minLength={16} required autoFocus autoComplete="new-password" />
+            <input name="p" type="password" minLength={16} required autoComplete="new-password" />
           </Field>
           <Field label="Repeat passphrase">
             <input name="p2" type="password" minLength={16} required autoComplete="new-password" />

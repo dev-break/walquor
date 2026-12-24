@@ -336,7 +336,7 @@ function PolicyForm({ value: v, onClose }: { value: any; onClose: () => void }) 
       disabled={!dest.length}
     >
       <Field label="Name">
-        <input name="name" defaultValue={v.name} required autoFocus placeholder="Production daily" />
+        <input name="name" defaultValue={v.name} required placeholder="Production daily" />
       </Field>
       <div className="choices">
         <Choice

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Queryable, Tx } from '../db/pool.ts';
 import { Db } from '../db/pool.ts';
 import { redact } from '../lib/redact.ts';
+import { byCodeUnit } from '../lib/util.ts';
 
 export interface Actor {
   type: 'user' | 'token' | 'worker' | 'system';
@@ -43,7 +44,7 @@ const sortKeys = (v: any): any =>
     : v && typeof v === 'object'
       ? Object.fromEntries(
           Object.keys(v)
-            .sort()
+            .sort(byCodeUnit)
             .map((k) => [k, sortKeys(v[k])]),
         )
       : v;

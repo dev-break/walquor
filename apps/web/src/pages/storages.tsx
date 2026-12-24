@@ -256,7 +256,7 @@ function StorageForm({ value: v, onClose }: { value: any; onClose: () => void })
       </div>
       <div className="grid">
         <Field label="Name">
-          <input name="name" defaultValue={v.name} required autoFocus />
+          <input name="name" defaultValue={v.name} required />
         </Field>
         <Field label="Site" hint="Where it physically is, for example a data centre">
           <input name="site" defaultValue={v.site} />

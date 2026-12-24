@@ -59,11 +59,9 @@ describe('several servers and workers', () => {
       "insert into jobs(org_id, pool_id, type, run_at) values ($1, $2, 'probe-storage', now() - interval '3 minutes') returning id",
       [org.id, empty.id],
     );
-    await until(
-      'the stale check to end',
-      async () => (await s.db('select status from jobs where id = $1', [job.id]))[0].status === 'cancelled',
-      10_000,
-    );
+    const status = async () => (await s.db('select status from jobs where id = $1', [job.id]))[0].status;
+    await until('the stale check to end', async () => (await status()) !== 'queued', 10_000);
+    assert.equal(await status(), 'cancelled');
   });
   it('serves the same session from every server', async () => {
     for (const n of servers)

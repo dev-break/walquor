@@ -45,7 +45,7 @@ export function Login() {
         <h1>Sign in</h1>
         {(err ?? s.error) && <Note kind="bad">{(err ?? s.error)!.message}</Note>}
         <Field label="Email">
-          <input name="email" type="email" autoComplete="username" required autoFocus />
+          <input name="email" type="email" autoComplete="username" required />
         </Field>
         <Field label="Password">
           <input name="password" type="password" autoComplete="current-password" required />
@@ -94,7 +94,7 @@ export function Setup() {
           </Note>
         )}
         <Field label="Setup token" hint="Printed in the server log on the first start">
-          <input name="token" required autoFocus autoComplete="off" />
+          <input name="token" required autoComplete="off" />
         </Field>
         <Field label="Organization">
           <input name="organization" required placeholder="Acme" />
@@ -168,7 +168,7 @@ export function Invite() {
               <>
                 <input type="text" name="u" value={i.email} readOnly hidden autoComplete="username" />
                 <Field label="Your name">
-                  <input name="name" autoComplete="name" autoFocus />
+                  <input name="name" autoComplete="name" />
                 </Field>
                 <Field label="Choose a password" hint="At least 12 characters">
                   <input
