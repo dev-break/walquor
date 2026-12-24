@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/dev-break/walquor/security/advisories/new
+    about: Privately, never in a public issue.
+  - name: Documentation
+    url: https://github.com/dev-break/walquor/tree/main/docs
+    about: Installation, recovery runbook, troubleshooting and known limitations.
