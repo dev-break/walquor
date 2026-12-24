@@ -8,7 +8,13 @@
 <p align="center"><b>Every backup. A proven recovery.</b><br>
 Open-source, cloud-native PostgreSQL protection. From a single VPS to enterprise infrastructure.</p>
 
-<p align="center"><a href="docs/getting-started.md">Get started</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/results.md">Results</a> · <a href="docs/disaster-recovery.md">Runbook</a> · <a href="docs/limitations.md">Limitations</a></p>
+<p align="center">
+  <a href="https://walquor.devbreak.dev">Website</a> ·
+  <a href="https://walquor.devbreak.dev/docs/getting-started/">Documentation</a> ·
+  <a href="https://walquor-demo.devbreak.dev">Live demo</a> ·
+  <a href="docs/results.md">Results</a> ·
+  <a href="docs/limitations.md">Limitations</a>
+</p>
 
 ---
 
@@ -42,7 +48,7 @@ docker compose up -d
 docker compose logs walquor | grep -A2 "setup token"
 ```
 
-Open <http://localhost:8080/setup> and enter the token. The console then leads you to the first verified backup. If the image has not been published for your version yet, Compose builds it from the source.
+Open <http://localhost:8080/setup> and enter the token. The console then leads you to the first verified backup.
 
 **Connect PostgreSQL**
 
@@ -126,7 +132,9 @@ The integration tests use real PostgreSQL servers, real S3 servers and real proc
 
 ## Try it: Disaster Recovery Lab
 
-Break a real database and recover the second before the mistake, with synthetic data on your own machine.
+**[walquor-demo.devbreak.dev](https://walquor-demo.devbreak.dev)**: take a real database with synthetic data, break it and recover the second before the mistake. Nothing is pre-recorded. The page also shows a read-only account for the [console](https://walquor-demo-console.devbreak.dev) of the installation behind it.
+
+Everything there runs on one server, so its times say nothing about yours. To run the lab yourself:
 
 ```bash
 cd deploy/lab && cp .env.example .env   # fill in random values

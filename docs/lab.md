@@ -7,6 +7,8 @@ section: Start
 
 The lab runs three PostgreSQL servers of a fictional clinic group, two S3 servers, Walquor with two workers, and simulators for Telegram and email. Visitors take a backup, write records, cause a mistake and recover the moment before it. Five more exercises break storage, network, a worker and a backup.
 
+**[Open the public lab](https://walquor-demo.devbreak.dev)**, or run it on your own machine as described below.
+
 Everything is executed for real. The only simulated parts are the receivers of notifications and, of course, the data.
 
 ```bash
