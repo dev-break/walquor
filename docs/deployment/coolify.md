@@ -58,4 +58,6 @@ Coolify connects every container to an additional network that has a route to th
 
 _New Resource → Public Git Repository_, build pack _Docker Compose_, base directory `/deploy/site`, compose file `/compose.yaml`, domain with port 8080 for the service `site`. Set `SITE_URL` to the address, and `PUBLIC_LAB_URL` to show a link to the lab.
 
+A public Git source is never updated on its own: after a change in `main`, press _Redeploy_. To deploy every change automatically, install a GitHub App in Coolify (_Sources_), select it under _Git Source_ of the resource and keep _Auto deploy_ on. Leave _Preview Deployments_ off for a public repository, so that pull requests from strangers are never built on your server.
+
 The website itself contains no analytics. If Cloudflare is in front of it and its Web Analytics are turned on, Cloudflare inserts one script. The content security policy allows this script and no other from outside.
