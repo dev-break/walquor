@@ -39,7 +39,7 @@ export class Monitor {
     every(2000, 'Notification delivery', () => deliverDue(this.#s));
   }
   async stop() {
-    this.#timers.forEach(clearInterval);
+    for (const t of this.#timers) clearInterval(t);
     await Promise.allSettled([...this.#busy]);
   }
 
