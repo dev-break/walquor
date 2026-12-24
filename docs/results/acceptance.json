@@ -1,0 +1,128 @@
+{
+  "generatedAt": "2026-12-24T14:12:38.116Z",
+  "requestedGiB": 20,
+  "criteria": [
+    {
+      "name": "Three independent PostgreSQL servers are connected and stream WAL",
+      "passed": true,
+      "measured": "3 of 3 streaming"
+    },
+    {
+      "name": "Full backup",
+      "passed": true,
+      "measured": "21.36 GiB in 75 s, 2.41:1"
+    },
+    {
+      "name": "Incremental backup",
+      "passed": true,
+      "measured": "202 MiB in 23 s"
+    },
+    {
+      "name": "Point-in-time recovery restores exactly the chosen moment",
+      "passed": true,
+      "measured": "clinic: got 91197030, expected = 91197030; clinic: got 100, expected = 100; clinic: got 59001, expected = 59001"
+    },
+    {
+      "name": "Recovery of the 20 GiB test database within 30 minutes",
+      "passed": true,
+      "measured": "84.04 s for 21.36 GiB"
+    },
+    {
+      "name": "Measured RTO within 2 hours",
+      "passed": true,
+      "measured": "84.04 s"
+    },
+    {
+      "name": "Other branches kept working during the recovery",
+      "passed": true,
+      "measured": "702 queries, 0 errors"
+    },
+    {
+      "name": "Daily backup and weekly test restore run by schedule",
+      "passed": true,
+      "measured": "2 backups, 2 verifications started by the scheduler (0 2 * * * Asia/Almaty, 0 4 * * 0 Asia/Almaty)"
+    },
+    {
+      "name": "RPO within 15 minutes",
+      "passed": true,
+      "measured": "at most 7 s in 27 samples; large deletion confirmed by storage after 66 s"
+    },
+    {
+      "name": "Telegram message about a failed backup within 5 minutes",
+      "passed": true,
+      "measured": "2 s"
+    }
+  ],
+  "environment": {
+    "host": "darwin arm64",
+    "docker": "29.9.3",
+    "cpus": 10,
+    "memoryGiB": 7.7,
+    "os": "Docker Desktop",
+    "postgres": "18.7 (Debian 18.7-1.pgdg13+5)",
+    "engine": "pg_basebackup + pg_receivewal, zstd level 3 (4 threads), age",
+    "storage": "SeaweedFS 4.59 and VersityGW 1.12.0 on the same disk",
+    "network": "Docker bridge on one host; no real network distance"
+  },
+  "database": {
+    "bytes": 22927775423,
+    "rows": 91197030
+  },
+  "fullBackup": {
+    "seconds": 75.142,
+    "sourceBytes": 22935711102,
+    "storedBytes": 9505348077
+  },
+  "incrementalBackup": {
+    "seconds": 23.358,
+    "storedBytes": 211697945
+  },
+  "recovery": {
+    "timings": {
+      "walBytes": 334314215,
+      "loadSeconds": 0,
+      "walSegments": 26,
+      "totalSeconds": 84.04,
+      "combineSeconds": 6.16,
+      "recoverySeconds": 3.77,
+      "transferSeconds": 65.86,
+      "integritySeconds": 8.14,
+      "readinessSeconds": 0.07,
+      "transferredBytes": 9717028765,
+      "storageWaitSeconds": 1.01,
+      "decryptAndWriteSeconds": 64.63
+    },
+    "restoredBytes": 22937087358,
+    "chain": 2
+  },
+  "rpoSamplesSeconds": [
+    0.7,
+    2.8,
+    3,
+    2.8,
+    2.9,
+    3.1,
+    5.3,
+    3.4,
+    3.5,
+    3.6,
+    3.7,
+    3.8,
+    6,
+    4.1,
+    4.2,
+    2.3,
+    4.6,
+    4.6,
+    4.9,
+    7.1,
+    4.9,
+    4.8,
+    4.7,
+    4.5,
+    4.7,
+    7,
+    4.8
+  ],
+  "walConfirmationAfterDeletionSeconds": 66.4
+}

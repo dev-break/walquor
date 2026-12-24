@@ -1,0 +1,61 @@
+# Walquor on one server. Works with plain Docker Compose and as a Coolify "Docker Compose" resource.
+#
+#   cp .env.example .env    # set WALQUOR_DB_PASSWORD
+#   docker compose up -d
+#   docker compose logs walquor | grep -A2 "setup token"
+
+name: walquor
+
+services:
+  walquor:
+    image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.0}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: walquor
+    restart: unless-stopped
+    depends_on:
+      metadata:
+        condition: service_healthy
+    environment:
+      WALQUOR_ROLE: all
+      WALQUOR_DATABASE_URL: postgres://walquor:${WALQUOR_DB_PASSWORD:?Set WALQUOR_DB_PASSWORD in .env}@metadata:5432/walquor
+      WALQUOR_PUBLIC_URL: ${WALQUOR_PUBLIC_URL:-http://localhost:8080}
+      WALQUOR_TRUST_PROXY: ${WALQUOR_TRUST_PROXY:-}
+      # Leave empty to generate a key in the data volume. Set it when you run more than one container.
+      WALQUOR_MASTER_KEY: ${WALQUOR_MASTER_KEY:-}
+      WALQUOR_SETUP_TOKEN: ${WALQUOR_SETUP_TOKEN:-}
+      WALQUOR_METRICS_TOKEN: ${WALQUOR_METRICS_TOKEN:-}
+      WALQUOR_WORKER_CONCURRENCY: ${WALQUOR_WORKER_CONCURRENCY:-2}
+      WALQUOR_EGRESS_ALLOW: ${WALQUOR_EGRESS_ALLOW:-}
+      TZ: UTC
+    ports:
+      # Bound to localhost: put a reverse proxy with HTTPS in front before exposing it.
+      - "${WALQUOR_BIND:-127.0.0.1}:${WALQUOR_HTTP_PORT:-8080}:8080"
+    volumes:
+      - walquor-data:/var/lib/walquor
+      - walquor-backups:/backups
+    stop_grace_period: 60s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+
+  metadata:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: walquor
+      POSTGRES_DB: walquor
+      POSTGRES_PASSWORD: ${WALQUOR_DB_PASSWORD:?Set WALQUOR_DB_PASSWORD in .env}
+    volumes:
+      - walquor-metadata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U walquor -d walquor"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  walquor-data:
+  walquor-backups:
+  walquor-metadata:

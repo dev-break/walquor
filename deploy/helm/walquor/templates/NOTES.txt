@@ -1,0 +1,11 @@
+Walquor {{ .Chart.AppVersion }} is starting at {{ .Values.publicUrl }}
+
+1. Open {{ .Values.publicUrl }}/setup and enter the setup token:
+   kubectl -n {{ .Release.Namespace }} get secret {{ include "walquor.keysSecret" . }} -o jsonpath='{.data.setup-token}' | base64 -d
+{{- if not .Values.workerPools }}
+2. No workers are configured yet, so no backup can run. Create a pool under Workers, store its enrollment
+   token in a secret and add the pool to workerPools.
+{{- end }}
+
+Availability: servers and workers can be replicated. The installation is only as available as the metadata
+database and the backup storage behind it.

@@ -1,0 +1,54 @@
+---
+import '@fontsource-variable/inter';
+import '../styles.css';
+import { en as t } from '../i18n/en';
+interface Props {
+  title: string;
+  description: string;
+  wide?: boolean;
+}
+const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const lab = import.meta.env.PUBLIC_LAB_URL;
+const path = Astro.url.pathname;
+const nav = [
+  ['/docs/getting-started/', t.nav.docs],
+  ['/docs/architecture/', t.nav.architecture],
+  ['/docs/results/', t.nav.results],
+  ['/releases/', 'Releases'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/social-preview.png', Astro.site)} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site">
+      <a href="/" aria-label="Walquor home"><svg viewBox="0 0 1108 298" height="28" aria-hidden="true"><use href="/logo.svg#logo"></use></svg></a>
+      <nav aria-label="Main">
+        {nav.map(([href, label]) => <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
+        {lab && <a href={lab}>Lab</a>}
+        <a href="https://github.com/dev-break/walquor">{t.nav.github}</a>
+      </nav>
+    </header>
+    <slot />
+    <footer class="site">
+      <span>Walquor is open source under the MIT License.</span>
+      <nav aria-label="Footer"><a href="/docs/security/">Security</a><a href="/docs/limitations/">Limitations</a><a href="/docs/compatibility/">Compatibility</a><a href="/docs/disaster-recovery/">Runbook</a></nav>
+      <span class="faint">PostgreSQL is a trademark of the PostgreSQL Community Association of Canada. This project is not affiliated with it.</span>
+    </footer>
+  </body>
+</html>

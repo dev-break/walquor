@@ -1,0 +1,149 @@
+{{- if .Values.serviceAccount.create }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "walquor.serviceAccount" . }}
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+  annotations: {{- toYaml .Values.serviceAccount.annotations | nindent 4 }}
+# Walquor never talks to the Kubernetes API.
+automountServiceAccountToken: false
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "walquor.fullname" . }}-server
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+spec:
+  replicas: {{ .Values.server.replicas }}
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector:
+    matchLabels: {{- include "walquor.selector" . | nindent 6 }}
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels: {{- include "walquor.labels" . | nindent 8 }}
+        app.kubernetes.io/component: server
+      annotations:
+        checksum/secrets: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "walquor.serviceAccount" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false # they would set WALQUOR_PORT to the address of the Service
+      terminationGracePeriodSeconds: 60
+      securityContext: {{- include "walquor.podSecurity" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: server
+          image: {{ include "walquor.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- include "walquor.containerSecurity" . | nindent 12 }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: WALQUOR_ROLE, value: server }
+            - { name: WALQUOR_PUBLIC_URL, value: {{ .Values.publicUrl | quote }} }
+            - { name: WALQUOR_TRUST_PROXY, value: {{ .Values.server.trustProxy | quote }} }
+            - name: WALQUOR_DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ include "walquor.dbSecret" . }}, key: {{ .Values.database.existingSecretKey }} } }
+            - name: WALQUOR_MASTER_KEY
+              valueFrom: { secretKeyRef: { name: {{ include "walquor.keysSecret" . }}, key: master-key } }
+            - name: WALQUOR_SETUP_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ include "walquor.keysSecret" . }}, key: setup-token } }
+            - name: WALQUOR_METRICS_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ include "walquor.keysSecret" . }}, key: metrics-token, optional: true } }
+            {{- with .Values.server.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
+          startupProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 3, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /health/ready, port: http }, periodSeconds: 5, failureThreshold: 3 }
+          livenessProbe: { httpGet: { path: /health/live, port: http }, periodSeconds: 15, failureThreshold: 4 }
+          # Gives load balancers time to stop sending requests before the process stops accepting them.
+          lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }
+          resources: {{- toYaml .Values.server.resources | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /var/lib/walquor }, { name: tmp, mountPath: /tmp }]
+      volumes: [{ name: data, emptyDir: {} }, { name: tmp, emptyDir: {} }]
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: server } } }
+      {{- with .Values.server.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.server.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.server.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "walquor.fullname" . }}
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports: [{ name: http, port: {{ .Values.service.port }}, targetPort: http }]
+  selector: {{- include "walquor.selector" . | nindent 4 }}
+    app.kubernetes.io/component: server
+{{- if .Values.server.podDisruptionBudget.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "walquor.fullname" . }}-server
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.server.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels: {{- include "walquor.selector" . | nindent 6 }}
+      app.kubernetes.io/component: server
+{{- end }}
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "walquor.fullname" . }}
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+  annotations: {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tlsSecret }}
+  tls: [{ hosts: [{{ $.Values.ingress.host }}], secretName: {{ . }} }]
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: {{ include "walquor.fullname" . }}, port: { name: http } } } }] }
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "walquor.fullname" . }}
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "walquor.selector" . | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress: [{ ports: [{ port: http }] }]
+{{- end }}
+{{- if .Values.metrics.serviceMonitor.enabled }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "walquor.fullname" . }}
+  labels: {{- include "walquor.labels" . | nindent 4 }}
+    {{- with .Values.metrics.serviceMonitor.labels }}{{- toYaml . | nindent 4 }}{{- end }}
+spec:
+  selector:
+    matchLabels: {{- include "walquor.selector" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.metrics.serviceMonitor.interval }}
+      authorization: { credentials: { name: {{ include "walquor.keysSecret" . }}, key: metrics-token } }
+{{- end }}

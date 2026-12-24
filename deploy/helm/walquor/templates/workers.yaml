@@ -1,0 +1,76 @@
+{{- range $p := .Values.workerPools }}
+---
+# A StatefulSet gives every worker a stable name (its identity in the pool) and its own work disk.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "walquor.fullname" $ }}-worker-{{ $p.name }}
+  labels: {{- include "walquor.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: worker
+    walquor.dev/pool: {{ $p.name }}
+spec:
+  serviceName: {{ include "walquor.fullname" $ }}-worker-{{ $p.name }}
+  replicas: {{ $p.replicas | default 1 }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: {{- include "walquor.selector" $ | nindent 6 }}
+      app.kubernetes.io/component: worker
+      walquor.dev/pool: {{ $p.name }}
+  template:
+    metadata:
+      labels: {{- include "walquor.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: worker
+        walquor.dev/pool: {{ $p.name }}
+    spec:
+      serviceAccountName: {{ include "walquor.serviceAccount" $ }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false # they would set WALQUOR_PORT to the address of the Service
+      terminationGracePeriodSeconds: 60
+      securityContext: {{- include "walquor.podSecurity" $ | nindent 8 }}
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: worker
+          image: {{ include "walquor.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext: {{- include "walquor.containerSecurity" $ | nindent 12 }}
+          env:
+            - { name: WALQUOR_ROLE, value: worker }
+            - { name: WALQUOR_SERVER_URL, value: {{ $p.serverUrl | default (printf "http://%s:%v" (include "walquor.fullname" $) $.Values.service.port) | quote }} }
+            - name: WALQUOR_WORKER_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: WALQUOR_WORKER_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ $p.enrollmentSecret.name }}, key: {{ $p.enrollmentSecret.key | default "token" }} } }
+            - { name: WALQUOR_WORKER_CONCURRENCY, value: {{ $p.concurrency | default 2 | quote }} }
+            - { name: WALQUOR_WORKER_WAL_STREAMS, value: {{ $p.walStreams | default 16 | quote }} }
+            {{- with $p.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
+          # Healthy means: a heartbeat was accepted by the server within the last minute.
+          readinessProbe: { exec: { command: ["walquor", "healthcheck"] }, periodSeconds: 20, timeoutSeconds: 10, initialDelaySeconds: 5 }
+          resources: {{- toYaml ($p.resources | default (dict "requests" (dict "cpu" "250m" "memory" "512Mi") "limits" (dict "memory" "2Gi"))) | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/walquor }
+            - { name: tmp, mountPath: /tmp }
+            {{- if $p.backupsClaim }}
+            - { name: backups, mountPath: /backups }
+            {{- end }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        {{- with $p.backupsClaim }}
+        - { name: backups, persistentVolumeClaim: { claimName: {{ . }} } }
+        {{- end }}
+      {{- with $p.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $p.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with (($p.workDisk).storageClass) }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: { requests: { storage: {{ ($p.workDisk).size | default "20Gi" }} } }
+{{- end }}

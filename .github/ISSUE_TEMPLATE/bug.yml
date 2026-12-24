@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      {
+        value: "Vulnerabilities: please use **Security → Report a vulnerability** instead. Remove host names and data that should not be public.",
+      }
+  - { type: input, id: version, attributes: { label: Walquor version }, validations: { required: true } }
+  - {
+      type: input,
+      id: pg,
+      attributes: { label: PostgreSQL version and backup mode, placeholder: "18.7, physical with WAL" },
+      validations: { required: true },
+    }
+  - {
+      type: dropdown,
+      id: deploy,
+      attributes:
+        { label: Deployment, options: [Docker Compose, Coolify, Several servers, Kubernetes, Other] },
+    }
+  - {
+      type: textarea,
+      id: what,
+      attributes: { label: What happened, and what did you expect },
+      validations: { required: true },
+    }
+  - { type: textarea, id: log, attributes: { label: Job log or server log, render: text } }

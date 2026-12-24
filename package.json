@@ -1,0 +1,31 @@
+{
+  "name": "walquor-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/server",
+    "apps/web",
+    "apps/site",
+    "apps/lab"
+  ],
+  "scripts": {
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspace packages/server",
+    "test:integration": "./scripts/integration.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^24.0.0",
+    "pg": "8.23.1",
+    "typescript": "7.1.2"
+  }
+}

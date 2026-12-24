@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-24T14:30:32.017Z",
+  "runs": [
+    {
+      "mode": "physical",
+      "threads": 1,
+      "sourceBytes": 643337598,
+      "storedBytes": 260872420,
+      "backupSeconds": 3.354,
+      "restoreSeconds": 2.25,
+      "ok": true
+    },
+    {
+      "mode": "physical",
+      "threads": 4,
+      "sourceBytes": 643337598,
+      "storedBytes": 260872396,
+      "backupSeconds": 2.184,
+      "restoreSeconds": 2.09,
+      "ok": true
+    },
+    {
+      "mode": "logical",
+      "threads": 1,
+      "sourceBytes": 643337598,
+      "storedBytes": 251434969,
+      "backupSeconds": 4.208,
+      "restoreSeconds": 8.59,
+      "ok": true
+    },
+    {
+      "mode": "logical",
+      "threads": 4,
+      "sourceBytes": 643337598,
+      "storedBytes": 251434966,
+      "backupSeconds": 4.064,
+      "restoreSeconds": 8,
+      "ok": true
+    },
+    {
+      "mode": "physical",
+      "threads": 1,
+      "sourceBytes": 2450451838,
+      "storedBytes": 1009281862,
+      "backupSeconds": 12.981,
+      "restoreSeconds": 8.98,
+      "ok": true
+    },
+    {
+      "mode": "physical",
+      "threads": 4,
+      "sourceBytes": 2450451838,
+      "storedBytes": 1009281839,
+      "backupSeconds": 8.643,
+      "restoreSeconds": 8.25,
+      "ok": true
+    },
+    {
+      "mode": "logical",
+      "threads": 1,
+      "sourceBytes": 2450451838,
+      "storedBytes": 983610345,
+      "backupSeconds": 16.069,
+      "restoreSeconds": 33.79,
+      "ok": true
+    },
+    {
+      "mode": "logical",
+      "threads": 4,
+      "sourceBytes": 2450451838,
+      "storedBytes": 983610344,
+      "backupSeconds": 16.185,
+      "restoreSeconds": 31.97,
+      "ok": true
+    }
+  ]
+}

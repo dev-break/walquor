@@ -1,0 +1,46 @@
+# Prometheus alerting rules. They duplicate the built-in alerts on purpose: if Walquor itself is down,
+# only an external system can tell you.
+groups:
+  - name: walquor
+    rules:
+      - alert: WalquorDown
+        expr: up{job="walquor"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "Walquor does not answer. Backups are not being scheduled or supervised." }
+      - alert: WalquorRpoExceeded
+        expr: walquor_rpo_estimated_seconds > on(instance_id) walquor_rpo_target_seconds
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          {
+            summary: "Latest recoverable point of {{ $labels.instance_id }} is {{ $value | humanizeDuration }} old.",
+          }
+      - alert: WalquorWalNotStreaming
+        expr: walquor_wal_streaming == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "WAL archiving of {{ $labels.instance_id }} is interrupted." }
+      - alert: WalquorSlotRetainsWal
+        expr: walquor_wal_slot_retained_bytes > 10 * 1024 ^ 3
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          { summary: "The source {{ $labels.instance_id }} holds back {{ $value | humanize1024 }}B of WAL." }
+      - alert: WalquorNoRecentVerification
+        expr: time() - walquor_last_verified_timestamp_seconds > 8 * 86400
+        labels: { severity: warning }
+        annotations:
+          {
+            summary: "No backup of {{ $labels.instance_id }} was proven by a test restore for more than 8 days.",
+          }
+      - alert: WalquorStorageDown
+        expr: walquor_storage_up == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Backup storage {{ $labels.storage }} is unavailable." }
+      - alert: WalquorWorkerDown
+        expr: walquor_worker_up == 0
+        for: 3m
+        labels: { severity: warning }
+        annotations: { summary: "Worker {{ $labels.worker }} of pool {{ $labels.pool }} is offline." }

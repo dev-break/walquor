@@ -1,0 +1,72 @@
+image:
+  repository: ghcr.io/dev-break/walquor
+  # Defaults to the chart's appVersion. Pin a digest for reproducible rollouts.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Address users open. Also used in notifications.
+publicUrl: https://walquor.example.com
+
+# Metadata database. The chart does not install PostgreSQL: its availability limits the availability of
+# Walquor, so use an operator (CloudNativePG, Zalando, …) or a managed service with replication.
+database:
+  existingSecret: "" # secret that contains the connection URL
+  existingSecretKey: url
+  url: "" # only for trials; stored in a secret created by this chart
+
+# Secrets of the installation. Create them yourself for production:
+#   kubectl create secret generic walquor-keys --from-literal=master-key="$(openssl rand -base64 32)" --from-literal=setup-token="$(openssl rand -hex 16)"
+secrets:
+  existingSecret: "" # keys: master-key, setup-token, optional metrics-token
+  masterKey: ""
+  setupToken: ""
+  metricsToken: ""
+
+server:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  podDisruptionBudget: { enabled: true, minAvailable: 1 }
+  # Number of proxies in front of the pods, so audit entries show the client address.
+  trustProxy: "1"
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Each entry becomes a StatefulSet that serves one worker pool. Create the pool in Walquor, add a worker,
+# and store the enrollment token (maxUses >= replicas) in a secret.
+workerPools: []
+#  - name: default
+#    replicas: 2
+#    enrollmentSecret: { name: walquor-worker-default, key: token }
+#    concurrency: 2
+#    walStreams: 16
+#    workDisk: { size: 100Gi, storageClass: "" }   # at least 2.2x the largest database for verification
+#    resources: { requests: { cpu: 500m, memory: 512Mi }, limits: { memory: 2Gi } }
+#    backupsClaim: ""       # existing ReadWriteMany claim mounted at /backups, for filesystem storage
+#    nodeSelector: {}
+#    tolerations: []
+#    extraEnv: []
+
+service: { type: ClusterIP, port: 80 }
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: walquor.example.com
+  tlsSecret: ""
+
+metrics:
+  # ServiceMonitor for the Prometheus Operator; needs a metrics token.
+  serviceMonitor: { enabled: false, interval: 30s, labels: {} }
+
+networkPolicy:
+  # Allows ingress to the servers only on the HTTP port and none to the workers.
+  enabled: true
+
+serviceAccount: { create: true, name: "", annotations: {} }

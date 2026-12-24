@@ -1,0 +1,7 @@
+scrape_configs:
+  - job_name: walquor
+    metrics_path: /metrics
+    # The value of WALQUOR_METRICS_TOKEN. One server is enough: all of them report the same global state.
+    authorization: { credentials_file: /etc/prometheus/walquor-metrics-token }
+    static_configs: [{ targets: ["walquor:8080"] }]
+rule_files: [/etc/prometheus/walquor-alerts.yaml]

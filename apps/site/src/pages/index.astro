@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import { en as t } from '../i18n/en';
+const lab = import.meta.env.PUBLIC_LAB_URL;
+const cmd = `git clone https://github.com/dev-break/walquor.git
+cd walquor
+cp .env.example .env
+echo "WALQUOR_DB_PASSWORD=$(openssl rand -hex 24)" >> .env
+docker compose up -d`;
+const labCmd = `cd deploy/lab && cp .env.example .env   # fill in random values
+docker compose up -d --build
+open http://localhost:8090`;
+---
+<Base title="Walquor: PostgreSQL backups with proven recovery" description={t.lead}>
+  <main id="main" class="home">
+    <section class="hero">
+      <div>
+        <h1>{t.tagline.split('. ').map((l, i, a) => <span>{l}{i < a.length - 1 ? '.' : ''}</span>)}</h1>
+        <p class="lead">{t.lead}</p>
+        <div class="actions"><a class="button" href="/docs/getting-started/">{t.start}</a><a href="https://github.com/dev-break/walquor">Source on GitHub</a></div>
+      </div>
+      <pre class="plain"><code>{cmd}</code></pre>
+    </section>
+    <figure class="shot">
+      <picture><source srcset="/img/recover-dark.jpg" media="(prefers-color-scheme: dark)" /><img src="/img/recover-light.jpg" width="1280" height="837" alt="Recovery form of Walquor: a timeline with backups and a continuous recoverable range, and a choice of destinations" /></picture>
+      <figcaption>Choosing the moment to recover. Hatched time cannot be recovered, and Walquor does not pretend otherwise.</figcaption>
+    </figure>
+    <section class="split"><h2>{t.problemTitle}</h2><div>{t.problem.map((p) => <p>{p}</p>)}</div></section>
+    <section class="features">{t.features.map(([h, p]) => <div><h3>{h}</h3><p>{p}</p></div>)}</section>
+    <section class="split"><div><h2>{t.howTitle}</h2><p class="muted">{t.howNote}</p></div><ol class="how">{t.how.map((x) => <li>{x}</li>)}</ol></section>
+    <figure class="shot">
+      <picture><source srcset="/img/report-dark.jpg" media="(prefers-color-scheme: dark)" /><img src="/img/report-light.jpg" width="1280" height="837" loading="lazy" alt="Recovery report with passed checks, measured time per phase and recovered databases" /></picture>
+      <figcaption>The report of a point-in-time recovery in the Disaster Recovery Lab, with synthetic data.</figcaption>
+    </figure>
+    <section class="split"><div><h2>{t.modesTitle}</h2><p><a href="/docs/backup-modes/">Compare the modes in detail</a></p></div>
+      <div class="scroll"><table><thead><tr>{t.modes[0].map((c) => <th>{c}</th>)}</tr></thead><tbody>{t.modes.slice(1).map((r) => <tr>{r.map((c, i) => i ? <td>{c}</td> : <th scope="row">{c}</th>)}</tr>)}</tbody></table></div></section>
+    <section class="split"><div><h2>{t.tryTitle}</h2><p>{t.try}</p><p>{lab ? <a class="button" href={lab}>Open the lab</a> : <a href="/docs/lab/">About the lab</a>}</p></div><pre class="plain"><code>{labCmd}</code></pre></section>
+    <section class="split honest"><h2>{t.honestTitle}</h2><div><p>{t.honest}</p><p><a href="/docs/limitations/">{t.limits}</a>, <a href="/docs/results/">measured results</a></p></div></section>
+  </main>
+</Base>

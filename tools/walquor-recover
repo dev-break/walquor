@@ -1,0 +1,113 @@
+#!/bin/sh
+# Restores a physical Walquor backup without Walquor, using only standard tools:
+# sh, jq, age, zstd, tar, sha256sum and PostgreSQL's own binaries of the matching major version.
+#
+#   walquor-recover list    --repo DIR
+#   walquor-recover restore --repo DIR --keys FILE --backup ID --target DIR [--time '2027-01-31 10:20:30+00'] [--pg-bin DIR]
+#
+# --repo is a local copy of the storage, for example: aws s3 sync s3://BUCKET/PREFIX ./repo
+# --keys holds the private keys: age -d recovery-kit.age | jq -r '.ageIdentities[]' > keys.txt
+set -eu
+umask 077
+die() { echo "walquor-recover: $*" >&2; exit 1; }
+cmd=${1:-help}; [ $# -gt 0 ] && shift
+repo='' keys='' id='' target='' time='' bin=''
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || die "missing value for $1"
+  case "$1" in --repo) repo=$2 ;; --keys) keys=$2 ;; --backup) id=$2 ;; --target) target=$2 ;; --time) time=$2 ;; --pg-bin) bin=$2 ;; *) die "unknown option $1" ;; esac
+  shift 2
+done
+[ "$cmd" = help ] && { sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 0; }
+for t in jq age zstd tar sha256sum; do command -v $t >/dev/null || die "$t is not installed"; done
+root="$repo/walquor/v1"
+[ -d "$root" ] || die "$root does not exist. --repo must contain the directory walquor/v1"
+
+if [ "$cmd" = list ]; then
+  printf '%-38s %-26s %-9s %-5s %-6s %s\n' BACKUP TAKEN MODE TYPE PG INSTANCE
+  find "$root" -name backup.json | while read -r f; do jq -r '[.id, .consistentAt, .mode, .type, (.instance.versionNum / 10000 | floor), .instance.name] | @tsv' "$f"; done | sort -k2 | awk -F'\t' '{printf "%-38s %-26s %-9s %-5s %-6s %s\n",$1,$2,$3,$4,$5,$6}'
+  exit 0
+fi
+[ "$cmd" = restore ] || die "unknown command $cmd"
+[ -f "$keys" ] || die "--keys must be a readable file"
+[ -n "$id" ] && [ -n "$target" ] || die "--backup and --target are required"
+[ ! -e "$target" ] || [ -z "$(ls -A "$target")" ] || die "$target is not empty"
+doc() { find "$root" -path "*/backups/$1/backup.json" | head -1; }
+f=$(doc "$id"); [ -n "$f" ] || die "backup $id is not in the repository"
+[ "$(jq -r .mode "$f")" = physical ] || die "this is not a physical backup. For logical backups: age -d -i keys.txt db-0.dump.age | pg_restore --create -d postgres"
+major=$(jq -r '.instance.versionNum / 10000 | floor' "$f")
+instance=$(jq -r .instance.id "$f")
+[ -n "$bin" ] || bin=/usr/lib/postgresql/$major/bin
+[ -x "$bin/pg_ctl" ] || die "PostgreSQL $major is not installed in $bin (use --pg-bin)"
+
+# Parents first.
+chain=''; cur=$id
+while [ "$cur" != null ]; do
+  f=$(doc "$cur"); [ -n "$f" ] || die "parent backup $cur is missing: the chain is incomplete"
+  chain="$cur $chain"; cur=$(jq -r .parentId "$f")
+done
+work="$target.work"; mkdir -p "$work" "$target"; chmod 700 "$target"
+n=0; dirs=''
+for b in $chain; do
+  f=$(doc "$b"); key=$(jq -r .artifacts.base.key "$f"); sum=$(jq -r .artifacts.base.sha256 "$f")
+  echo "Checking and unpacking $b"
+  echo "$sum  $repo/$key" | sha256sum -c --status || die "$repo/$key is damaged. Use the copy from another storage"
+  d="$work/$n"; mkdir "$d"; mkfifo "$work/pipe"
+  age -d -i "$keys" "$repo/$key" > "$work/pipe" & p=$!
+  unpacked=yes
+  zstd -dcq < "$work/pipe" 2>/dev/null | tar -xpf - -C "$d" --no-same-owner 2>/dev/null || unpacked=no
+  wait $p || die "decryption failed: wrong key or damaged file"
+  [ $unpacked = yes ] || die "$repo/$key cannot be unpacked. Is there enough disk space?"
+  rm "$work/pipe"
+  "$bin/pg_verifybackup" -n -q "$d" || die "backup $b does not match its PostgreSQL manifest"
+  dirs="$dirs $d"; n=$((n + 1))
+done
+if [ $n -gt 1 ]; then
+  echo "Combining $n backups"; rmdir "$target"
+  # shellcheck disable=SC2086
+  "$bin/pg_combinebackup" -o "$target" $dirs
+else rmdir "$target"; mv "$work/0" "$target"; fi
+
+wal=$(cd "$(dirname "$target")" && pwd)/$(basename "$target").wal; mkdir -p "$wal"
+echo "Decrypting WAL"
+first=$(jq -r .wal.startLsn "$(doc "${chain%% *}")" | awk -F/ '{printf "%08X%08X", strtonum("0x"$1), int(strtonum("0x"$2)/16777216)}' 2>/dev/null || echo 0)
+count=0
+for o in "$root/$instance/wal"/*/*.zst.age; do
+  [ -e "$o" ] || break
+  name=$(basename "$o"); seg=${name%%.*}
+  case "$name" in
+    *.history.*) out="$seg.history" ;;
+    *.partial.*) continue ;;
+    *) out=$seg; [ "$(printf '%s\n%s\n' "${seg#????????}" "$first" | sort | head -1)" = "$first" ] || continue ;;
+  esac
+  want=$(echo "$name" | tr . '\n' | grep -E '^[0-9a-f]{64}$')
+  age -d -i "$keys" "$o" | zstd -dcq > "$wal/$out.tmp"
+  [ "$(sha256sum < "$wal/$out.tmp" | cut -d' ' -f1)" = "$want" ] || die "WAL file $name is damaged"
+  mv "$wal/$out.tmp" "$wal/$out"; count=$((count + 1))
+done
+# The newest snapshot of an unfinished segment completes the archive when the full segment does not exist.
+for o in $(ls "$root/$instance/wal"/*/*.partial.*.zst.age 2>/dev/null | sort); do
+  seg=$(basename "$o"); seg=${seg%%.*}
+  [ -e "$wal/$seg" ] && [ ! -e "$wal/.$seg.partial" ] && continue
+  age -d -i "$keys" "$o" | zstd -dcq > "$wal/$seg"; : > "$wal/.$seg.partial"; count=$((count + 1))
+done
+rm -rf "$work"
+for c in postgresql.conf pg_hba.conf pg_ident.conf; do [ -e "$target/$c" ] || : > "$target/$c"; done
+{
+  echo "# Added by walquor-recover. Remove these lines after the recovery."
+  echo "restore_command = 'cp \"$wal/%f\" \"%p\"'"
+  echo "recovery_target_timeline = 'latest'"
+  echo "recovery_target_action = 'promote'"
+  echo "archive_mode = off"
+  [ -z "$time" ] || echo "recovery_target_time = '$time'"
+} >> "$target/postgresql.auto.conf"
+: > "$target/recovery.signal"
+cat <<MSG
+
+Ready: $target ($count WAL files)
+Review postgresql.conf and pg_hba.conf, then start PostgreSQL $major as the owner of the directory:
+
+  $bin/pg_ctl -D $target -l recovery.log start
+
+If the log says "recovery ended before configured recovery target was reached", no transaction was committed
+between the last archived WAL record and the requested time. Remove recovery_target_time and start again.
+MSG

@@ -1,0 +1,19 @@
+# The public website and documentation. Static files behind nginx.
+name: walquor-site
+services:
+  site:
+    image: ${WALQUOR_SITE_IMAGE:-walquor-site}
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      target: site
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:8092}
+        # Address of a deployed Disaster Recovery Lab; empty hides the link.
+        PUBLIC_LAB_URL: ${PUBLIC_LAB_URL:-}
+    restart: unless-stopped
+    ports: ["${SITE_BIND:-127.0.0.1}:${SITE_PORT:-8092}:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]

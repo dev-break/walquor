@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.astro/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+.work/
+/test-results/
+
+# Written by the test coverage and SonarQube runs
+lcov.info
+.scannerwork/
+
+# Local tool settings
+.claude/

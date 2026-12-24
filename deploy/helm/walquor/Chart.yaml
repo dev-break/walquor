@@ -1,0 +1,10 @@
+apiVersion: v2
+name: walquor
+description: Open-source PostgreSQL backup and disaster recovery platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/dev-break/walquor
+sources: [https://github.com/dev-break/walquor]
+keywords: [postgresql, backup, disaster-recovery, pitr]

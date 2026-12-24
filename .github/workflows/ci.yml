@@ -1,0 +1,232 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env: { NODE_VERSION: "24" }
+
+jobs:
+  static:
+    name: Lint, format, types, unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update && sudo apt-get install -y age zstd
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info "packages/server/src/**/*.test.ts"
+      - run: npm run build
+      - uses: actions/upload-artifact@v5
+        with: { name: coverage, path: lcov.info }
+
+  image:
+    name: Build image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          {
+            context: .,
+            file: docker/Dockerfile,
+            target: walquor,
+            tags: "walquor:ci",
+            outputs: "type=docker,dest=/tmp/walquor.tar",
+            cache-from: "type=gha",
+            cache-to: "type=gha,mode=max",
+          }
+      - uses: actions/upload-artifact@v5
+        with: { name: image, path: /tmp/walquor.tar, retention-days: 1, compression-level: 1 }
+
+  integration:
+    name: Recovery (${{ matrix.suite }})
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          [
+            recovery,
+            storage-faults,
+            retention,
+            rebuild,
+            wal-continuity,
+            wal-gap,
+            wal-config,
+            takeover,
+            integrity,
+            distributed,
+            worker-loss,
+            s3,
+            logical,
+            pgbackrest,
+            access,
+            notifications,
+            survival,
+            limits,
+          ]
+    steps: &integration
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v5
+        with: { name: image, path: /tmp }
+      - run: docker load -i /tmp/walquor.tar
+      - run: ./scripts/integration.sh ${{ matrix.suite }}
+        env: { WALQUOR_TEST_IMAGE: "walquor:ci" }
+
+  engine:
+    name: Engine on PostgreSQL ${{ matrix.suite }}
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: { suite: [engine-14, engine-15, engine-16, engine-17, engine-18, engine-19] }
+    steps: *integration
+
+  lab:
+    name: End to end (Disaster Recovery Lab)
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: ./scripts/lab-ci.sh
+      - if: failure()
+        run: docker compose -f deploy/lab/compose.yaml logs --tail 200
+
+  charts:
+    name: Compose files and Helm chart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: ./scripts/check-deploy.sh
+
+  kubernetes:
+    name: Helm chart on k3s
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - uses: actions/download-artifact@v5
+        with: { name: image, path: /tmp }
+      - run: |
+          docker load -i /tmp/walquor.tar
+          docker tag walquor:ci walquor:dev
+          docker pull -q postgres:18
+          docker pull -q versity/versitygw:v1.12.0
+          node scripts/helm-e2e.mjs
+
+  security:
+    name: Dependencies, secrets, vulnerabilities
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact --no-banner
+      - uses: actions/download-artifact@v5
+        with: { name: image, path: /tmp }
+      - name: Image scan (fixable high and critical findings fail the build)
+        run: ./scripts/scan-image.sh /tmp/walquor.tar
+
+  other-images:
+    name: Build and scan image (${{ matrix.target }})
+    needs: image # its layers come from the cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { target: [lab, lab-worker, site] }
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          {
+            context: .,
+            file: docker/Dockerfile,
+            target: "${{ matrix.target }}",
+            tags: "walquor-${{ matrix.target }}:ci",
+            outputs: "type=docker,dest=/tmp/image.tar",
+            cache-from: "type=gha",
+          }
+      - run: ./scripts/scan-image.sh /tmp/image.tar
+
+  sonar:
+    name: SonarQube
+    needs: static
+    # Pull requests from forks and from Dependabot have no access to the secrets.
+    # They are analysed once they are in main. Releases repeat a commit that was analysed already.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0, persist-credentials: false } # the history tells which code is new
+      - uses: actions/download-artifact@v5
+        with: { name: coverage }
+      - name: Read the version
+        id: package
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+      # Fails if the quality gate does. The server recognizes pull requests by itself. It needs to know
+      # the real commit, because GitHub checks out a merge that exists nowhere else.
+      - uses: SonarSource/sonarqube-scan-action@v9
+        with:
+          args: >
+            -Dsonar.projectVersion=${{ steps.package.outputs.version }}
+            -Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}
+            -Dsonar.qualitygate.wait=true
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  # A single required status for branch protection and releases.
+  required:
+    name: All required checks
+    if: always()
+    needs: [static, image, integration, engine, lab, charts, kubernetes, security, other-images, sonar]
+    runs-on: ubuntu-24.04
+    steps:
+      # Only SonarQube may be skipped: see its condition.
+      - run: |
+          jq -e 'to_entries | all(.value.result == "success" or (.key == "sonar" and .value.result == "skipped"))' <<< "$RESULTS"
+        env: { RESULTS: "${{ toJSON(needs) }}" }
