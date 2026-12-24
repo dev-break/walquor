@@ -7,11 +7,11 @@ section: Deploy
 
 All three parts are separate Compose files and can run on different domains.
 
-> These steps follow Coolify's documented behaviour for Compose resources. The Compose files are tested with Docker Compose; a deployment through a Coolify server is **not part of the automated tests**.
+> The lab was deployed this way with Coolify 4.7.13. The steps for Walquor itself and for the website follow Coolify's documented behaviour. A deployment through a Coolify server is **not part of the automated tests**.
 
 ## Walquor
 
-1. _New resource → Docker Compose_ (public or private repository), branch `main`, compose file `/compose.yaml`.
+1. _New Resource → Public Git Repository_, build pack _Docker Compose_, base directory `/`, compose file `/compose.yaml`.
 2. Environment variables:
 
  | Variable | Value |
@@ -44,13 +44,16 @@ A backup on the same machine as the database does not survive the loss of that m
 
 ## Disaster Recovery Lab
 
-1. _New resource → Docker Compose_, compose file `/deploy/lab/compose.yaml`, base directory `/`.
-2. Set the variables from `deploy/lab/.env.example`, and `LAB_TRUST_PROXY=1`.
-3. Assign a domain with port 8090 to `lab`, for example `https://lab.example.com:8090`.
-4. Optional: a second domain with port 8080 for `walquor`, `LAB_WALQUOR_PUBLIC_URL` with the same address, and `LAB_VIEWER_PASSWORD` to show visitors the read-only console.
+1. _New Resource → Public Git Repository_, build pack _Docker Compose_, base directory `/deploy/lab`, compose file `/compose.yaml`. With the base directory `/` the build does not find its files.
+2. Add the domain `https://lab.example.com` with port 8090 to the service `lab`. Remove the address with `www` if Coolify adds one.
+3. Set `LAB_TRUST_PROXY` to `1`. Coolify generates all passwords and keys itself.
+4. Optional: add a second domain with port 8080 to the service `walquor` and set `LAB_WALQUOR_PUBLIC_URL` to its address. Visitors then see the read-only console and its shared password.
+5. Deploy, then check it: `node scripts/lab-e2e.mjs https://lab.example.com --one-by-one`
+
+Coolify connects every container to an additional network that has a route to the internet. The [isolation](../lab.md#isolation) of the internal containers is weaker there than with plain Docker Compose.
 
 **Never connect the lab to your real installation, and never use real credentials in it.** See [the lab](../lab.md).
 
 ## Website
 
-_New resource → Docker Compose_, compose file `/deploy/site/compose.yaml`, domain with port 8080 for the service `site`.
+_New Resource → Public Git Repository_, build pack _Docker Compose_, base directory `/deploy/site`, compose file `/compose.yaml`, domain with port 8080 for the service `site`. Set `SITE_URL` to the address, and `PUBLIC_LAB_URL` to show a link to the lab.
