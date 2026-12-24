@@ -114,10 +114,13 @@ describe('notifications', () => {
       () => hooks.some((x) => x.body.alert?.type === 'backup_failed' && x.body.event === 'resolved'),
       10_000,
     );
-    const open = await s.api('GET', '/alerts?status=all');
-    const alert = open.find((x: any) => x.type === 'backup_failed');
-    assert.equal(alert.occurrences, 2);
-    assert.ok(alert.deliveries.every((d: any) => d.status === 'sent'));
+    const alert = async () =>
+      (await s.api('GET', '/alerts?status=all')).find((x: any) => x.type === 'backup_failed');
+    assert.equal((await alert()).occurrences, 2);
+    // Two messages for each of three channels. The webhook can arrive before the others are sent.
+    const sent = async () => (await alert()).deliveries.filter((d: any) => d.status === 'sent').length;
+    await until('every channel to be served', async () => (await sent()) === 6, 15_000);
+    assert.equal((await alert()).deliveries.length, 6);
   });
   it('retries a channel that is down and keeps the history', async () => {
     const c = await s.api('POST', '/channels', {
