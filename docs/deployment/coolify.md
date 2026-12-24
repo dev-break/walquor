@@ -7,7 +7,7 @@ section: Deploy
 
 All three parts are separate Compose files and can run on different domains.
 
-> The lab was deployed this way with Coolify 4.7.13. The steps for Walquor itself and for the website follow Coolify's documented behaviour. A deployment through a Coolify server is **not part of the automated tests**.
+> The [lab](https://walquor-demo.devbreak.dev) and the [website](https://walquor.devbreak.dev) were deployed this way with Coolify 4.7.13. The steps for Walquor itself follow Coolify's documented behaviour. A deployment through a Coolify server is **not part of the automated tests**.
 
 ## Walquor
 

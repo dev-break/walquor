@@ -23,7 +23,7 @@ Version 0.1 is the first public release. It has not been proven in production. *
 
 - pgBackRest over TLS with a remote host
 - the Helm chart on clusters with several nodes or managed Kubernetes. It is tested on k3s with one node
-- deployment of Walquor itself and of the website through Coolify (the lab was deployed that way)
+- deployment of Walquor itself through Coolify (the lab and the website were deployed that way)
 - Amazon S3, Hetzner Object Storage and other providers. Tests use SeaweedFS and VersityGW
 - the real Telegram service, commercial mail servers and commercial identity providers. Tests use local stand-ins
 - databases larger than about 20 GiB, and operation over weeks
