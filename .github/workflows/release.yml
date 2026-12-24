@@ -1,17 +1,22 @@
 name: Release
 # Publishing a GitHub Release builds and pushes the images. Nothing is published from branches.
+# Started by hand, it only builds the images for both architectures, as a rehearsal.
 on:
   release: { types: [published] }
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   verify:
+    if: github.event_name == 'release'
     uses: ./.github/workflows/ci.yml
 
   publish:
+    name: Image ${{ matrix.image }}
     needs: verify
+    if: ${{ !cancelled() && (needs.verify.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -21,6 +26,7 @@ jobs:
       attestations: write
       artifact-metadata: write # links the attestation to the image
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { target: walquor, image: walquor }
@@ -31,10 +37,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: The tag must match the version in package.json
+        if: github.event_name == 'release'
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.event_name == 'release'
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -52,7 +60,7 @@ jobs:
           file: docker/Dockerfile
           target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
-          push: true
+          push: ${{ github.event_name == 'release' }}
           provenance: mode=max
           sbom: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -61,6 +69,7 @@ jobs:
             VERSION=${{ steps.meta.outputs.version }}
             REVISION=${{ github.sha }}
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: github.event_name == 'release'
         with:
           {
             subject-name: "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}",

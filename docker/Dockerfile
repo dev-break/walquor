@@ -5,6 +5,7 @@
 # matching PostgreSQL inside the worker container. No Docker socket is needed.
 # npm is removed: nothing installs packages at run time, and its dependencies only add security findings.
 
+# Stages that only produce JavaScript run on the architecture of the builder: no dependency has native code.
 ARG NODE_VERSION=24.21.0
 
 FROM node:${NODE_VERSION}-trixie-slim AS runtime
@@ -32,7 +33,7 @@ RUN set -eux; \
     install -d -o walquor -g walquor -m 0750 /var/lib/walquor /backups; \
     install -d -o walquor -g walquor -m 0750 /var/log/pgbackrest /var/lib/pgbackrest /tmp/pgbackrest
 
-FROM node:${NODE_VERSION}-trixie-slim AS build
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS build
 WORKDIR /src
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/server/package.json packages/server/
@@ -74,7 +75,7 @@ ENTRYPOINT ["tini", "--", "walquor"]
 CMD ["start"]
 
 # ── Disaster Recovery Lab ──────────────────────────────────────────────────────
-FROM node:${NODE_VERSION}-trixie-slim AS lab-deps
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS lab-deps
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/server/package.json packages/server/
@@ -102,7 +103,7 @@ ENTRYPOINT ["tini", "--", "node", "/lab/supervisor.ts"]
 CMD []
 
 # ── Website ────────────────────────────────────────────────────────────────────
-FROM node:${NODE_VERSION}-trixie-slim AS site-build
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie-slim AS site-build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/server/package.json packages/server/

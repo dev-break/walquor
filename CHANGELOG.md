@@ -2,9 +2,9 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may contain incompatible changes. They are marked.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-24)
 
-First public version.
+First public version. It has not been used in production yet. Run it next to your existing backups, not instead of them.
 
 - Logical backups with `pg_dump`, physical backups with `pg_basebackup`, incremental backups on PostgreSQL 17 and newer
 - Continuous WAL archiving. The replication slot moves only after storage has confirmed
