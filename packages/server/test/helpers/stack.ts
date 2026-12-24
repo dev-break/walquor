@@ -189,7 +189,16 @@ export class Stack {
     return this.meta.sql(sql, params, 'walquor');
   }
   async destroy() {
+    // A shutdown that hangs would otherwise end as a bare timeout, without a hint at the cause.
+    const slow = setTimeout(async () => {
+      const jobs = await this.db("select type, stage, attempt from jobs where status = 'running'").catch(
+        String,
+      );
+      console.log(`# still stopping after 20 s, running jobs: ${JSON.stringify(jobs)}`);
+      console.log(`# open resources: ${process.getActiveResourcesInfo().join(' ')}`);
+    }, 20_000);
     await Promise.allSettled(this.runtimes.map((r) => r.stop()));
+    clearTimeout(slow);
     await this.meta?.destroy();
     await rm(this.dir, { recursive: true, force: true });
   }

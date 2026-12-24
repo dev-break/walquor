@@ -453,14 +453,18 @@ async function walItems(
   for (const leg of legs) {
     const rows = (
       await q.query(
-        `select distinct on (segno) segno::text as segno, sha256, covers_until as covers, end_lsn::text as end, ${SOURCES} as sources from wal_objects w
+        `select distinct on (w.segno) w.segno::text as segno, sha256, covers_until as covers, end_lsn::text as end, ${SOURCES} as sources from wal_objects w
          where instance_id = $1 and timeline = $2 and kind in ('segment','partial') and segno between $3::bigint and coalesce($5::bigint, 9223372036854775807)
            and exists (select 1 from wal_copies c where c.wal_id = w.id and c.status = 'available' and ($4::uuid is null or c.storage_id = $4))
-         order by segno, (kind = 'segment') desc`,
+         order by w.segno, (kind = 'segment') desc`, // a plain "segno" would mean the text above: 10 before 9
         [instanceId, leg.timeline, String(leg.from), storageId, leg.to === null ? null : String(leg.to)],
       )
     ).rows;
-    for (const r of rows)
+    let next = leg.from;
+    for (const r of rows) {
+      // PostgreSQL takes a missing file for the end of the archive, so a hole would silently cost data.
+      if (BigInt(r.segno) !== next) break;
+      next++;
       out.push({
         name: segmentName(leg.timeline, BigInt(r.segno), segSize),
         sha256: r.sha256,
@@ -468,6 +472,12 @@ async function walItems(
         covers: r.covers?.toISOString() ?? null,
         end: r.end,
       });
+    }
+    if (next === leg.from || (leg.to !== null && next <= leg.to))
+      throw new JobError(
+        'wal_missing',
+        `WAL file ${segmentName(leg.timeline, next, segSize)} is no longer available in any storage`,
+      );
   }
   // WAL after the first segment that proves the target is covered is irrelevant.
   let last = out.length - 1;

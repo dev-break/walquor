@@ -29,6 +29,39 @@ describe('a recovery never claims more than it delivers', () => {
     return t;
   };
 
+  // As text, "10" comes before "9". A plan in that order would lose WAL, and the recovery would still look successful.
+  it('recovers across the segment numbers 9 and 10', { timeout: 40_000 }, async () => {
+    const { s, src, inst } = p;
+    const segment = async () =>
+      Number.parseInt(
+        (await src.sql('select pg_walfile_name(pg_current_wal_insert_lsn()) as f'))[0].f.slice(8),
+        16,
+      );
+    assert.ok((await segment()) < 9);
+    const next = async () => {
+      await src.sql("insert into visits(note) values ('one per segment')", [], 'clinic');
+      await src.sql('select pg_switch_wal()');
+    };
+    while ((await segment()) < 11) await next();
+    const [rows, t] = [await count(src), await now(src)];
+    // The end of a complete segment has to cover the moment. A plan that ends with the unfinished one is never cut.
+    await sleep(3500);
+    await next();
+    await until(
+      'a complete segment that covers the moment',
+      async () =>
+        (await s.db("select 1 from wal_objects where kind = 'segment' and covers_until >= $1", [t])).length >
+        0,
+      15_000,
+    );
+    const r = await s.restore(inst, {
+      recovery: { type: 'time', value: t },
+      target: { kind: 'sandbox' },
+      checks: rowsCheck(rows),
+    });
+    assert.ok(r.report.ok, JSON.stringify(r.report.checks));
+    assert.ok(r.report.timings.walSegments >= 8, JSON.stringify(r.report.timings));
+  });
   it('continues at the branch when the server is replaced by an earlier state of itself', {
     timeout: 55_000,
   }, async () => {
@@ -96,7 +129,8 @@ describe('a recovery never claims more than it delivers', () => {
     });
     // Bring the retry forward instead of waiting for it.
     await until('first attempt to fail', async () => {
-      const x = await s.db('select status, attempt from jobs where id = $1', [jobId]);
+      const x = await s.db('select status, attempt, result from jobs where id = $1', [jobId]);
+      assert.notEqual(x[0].status, 'succeeded', JSON.stringify(x[0].result));
       return x[0].status === 'failed' || (x[0].status === 'queued' && x[0].attempt > 0);
     });
     await s.db("update jobs set run_at = now() where id = $1 and status = 'queued'", [jobId]);
