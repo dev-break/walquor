@@ -27,7 +27,7 @@ jobs:
           - { target: lab-worker, image: walquor-lab-worker }
           - { target: site, image: walquor-site }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - name: The tag must match the version in package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
