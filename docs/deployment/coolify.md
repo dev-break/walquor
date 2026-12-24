@@ -57,3 +57,5 @@ Coolify connects every container to an additional network that has a route to th
 ## Website
 
 _New Resource → Public Git Repository_, build pack _Docker Compose_, base directory `/deploy/site`, compose file `/compose.yaml`, domain with port 8080 for the service `site`. Set `SITE_URL` to the address, and `PUBLIC_LAB_URL` to show a link to the lab.
+
+The website itself contains no analytics. If Cloudflare is in front of it and its Web Analytics are turned on, Cloudflare inserts one script. The content security policy allows this script and no other from outside.

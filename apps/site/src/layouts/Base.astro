@@ -1,54 +1,75 @@
 ---
 import '@fontsource-variable/inter';
 import '../styles.css';
-import { en as t } from '../i18n/en';
+import { LANGUAGES, type Language, prefix, texts } from '../i18n';
 interface Props {
   title: string;
   description: string;
-  wide?: boolean;
+  language?: Language;
+  /** False for pages that exist only once, such as the error page. */
+  translated?: boolean;
 }
-const { title, description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const lab = import.meta.env.PUBLIC_LAB_URL;
+const { title, description, language = 'en', translated = true } = Astro.props;
+const t = texts[language];
+const base = prefix(language);
 const path = Astro.url.pathname;
+/** The address without its language. */
+const plain = base ? path.slice(base.length) || '/' : path;
+const absolute = (p: string) => new URL(p, Astro.site);
+const lab = import.meta.env.PUBLIC_LAB_URL;
 const nav = [
-  ['/docs/getting-started/', t.nav.docs],
-  ['/docs/architecture/', t.nav.architecture],
-  ['/docs/results/', t.nav.results],
-  ['/releases/', 'Releases'],
+  [`${base}/docs/getting-started/`, t.nav.docs],
+  [`${base}/docs/architecture/`, t.nav.architecture],
+  [`${base}/docs/results/`, t.nav.results],
+  [`${base}/releases/`, t.nav.releases],
 ];
 ---
 <!doctype html>
-<html lang="en">
+<html lang={language} data-translated={translated ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <script is:inline src="/language.js"></script>
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {translated && (
+      <Fragment>
+        <link rel="canonical" href={absolute(path)} />
+        {LANGUAGES.map(([l]) => <link rel="alternate" hreflang={l} href={absolute(prefix(l) + plain)} />)}
+        <link rel="alternate" hreflang="x-default" href={absolute(plain)} />
+      </Fragment>
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL('/social-preview.png', Astro.site)} />
+    <meta property="og:image" content={absolute('/social-preview.png')} />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content={{ en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ' }[language]} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <!--email_off--><!-- Cloudflare would take addresses in example commands for email and hide them. -->
+    <a class="skip" href="#main">{t.skip}</a>
     <header class="site">
-      <a href="/" aria-label="Walquor home"><svg viewBox="0 0 1108 298" height="28" aria-hidden="true"><use href="/logo.svg#logo"></use></svg></a>
-      <nav aria-label="Main">
+      <a href={`${base}/`} aria-label={t.home}><svg viewBox="0 0 1108 298" height="28" aria-hidden="true"><use href="/logo.svg#logo"></use></svg></a>
+      <nav class="main" aria-label={t.nav.main}>
         {nav.map(([href, label]) => <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
-        {lab && <a href={lab}>Lab</a>}
+        {lab && <a href={lab}>{t.nav.lab}</a>}
         <a href="https://github.com/dev-break/walquor">{t.nav.github}</a>
       </nav>
+      {translated && (
+        <nav class="languages" aria-label={t.language}>
+          {LANGUAGES.map(([l, name]) => <a href={prefix(l) + plain} lang={l} hreflang={l} title={name} aria-label={name} data-language={l} aria-current={l === language ? 'true' : undefined}>{l.toUpperCase()}</a>)}
+        </nav>
+      )}
     </header>
     <slot />
     <footer class="site">
-      <span>Walquor is open source under the MIT License.</span>
-      <nav aria-label="Footer"><a href="/docs/security/">Security</a><a href="/docs/limitations/">Limitations</a><a href="/docs/compatibility/">Compatibility</a><a href="/docs/disaster-recovery/">Runbook</a></nav>
-      <span class="faint">PostgreSQL is a trademark of the PostgreSQL Community Association of Canada. This project is not affiliated with it.</span>
+      <span>{t.footer.license}</span>
+      <nav aria-label={t.footer.label}><a href={`${base}/docs/security/`}>{t.footer.security}</a><a href={`${base}/docs/limitations/`}>{t.footer.limitations}</a><a href={`${base}/docs/compatibility/`}>{t.footer.compatibility}</a><a href={`${base}/docs/disaster-recovery/`}>{t.footer.runbook}</a></nav>
+      <span class="faint">{t.footer.trademark}</span>
     </footer>
+    <!--/email_off-->
   </body>
 </html>

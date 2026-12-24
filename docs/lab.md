@@ -30,7 +30,7 @@ All containers run on one machine. The two storages are independent servers with
 - No container has the Docker socket or host directories. A small supervisor inside the worker containers of the lab can kill the worker process. The product itself contains no such function.
 - Limits exist for memory, CPU and processes, the number of sessions and requests per address, the duration of jobs and the number of kept backups.
 - The optional console account is read-only and shared: visitors cannot change its password or see each other's sessions.
-- One address can hold one branch at a time (`LAB_SESSIONS_PER_ADDRESS`).
+- One address can hold one branch of the clinic, that is one database, at a time (`LAB_SESSIONS_PER_ADDRESS`).
 
 Run the lab on its own machine if you can, and never with real credentials.
 

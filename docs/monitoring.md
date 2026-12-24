@@ -50,7 +50,7 @@ _Alerts → Add channel_: Telegram, email (SMTP) or webhook.
 
 - A problem opens one alert, however often it is seen. A reminder follows every 12 hours. When the cause is gone, the alert closes by itself and you are told.
 - At most 20 messages per minute go to one channel. The rest wait.
-- Failed deliveries are repeated up to eight times. The history is shown with each alert.
+- A delivery that fails is tried up to eight times in all. The history is shown with each alert.
 - Webhooks are signed: `x-walquor-signature: sha256=<HMAC of the body>`.
 
 Alerts exist for: failed backups, failed verifications, exceeded RPO or RTO, interrupted WAL, WAL held back on the source, WAL gaps, conflicting WAL, damaged copies, failed copies, unreachable servers, unavailable storage, low disk space, offline workers and jobs that nobody picks up.

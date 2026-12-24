@@ -50,7 +50,7 @@ docker network connect <database-network> walquor-walquor-1
 | Verify certificate and host name | yes | yes |
 | Verify certificate | yes | if you control the CA |
 | Encrypt without verification | yes | no |
-| Encrypt if supported | if the server offers it | no |
+| Encrypt if the server supports it | if the server offers it | no |
 
 Use the first mode in production and paste your CA certificate if it is not publicly trusted.
 

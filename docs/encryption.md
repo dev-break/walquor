@@ -26,7 +26,7 @@ _Encryption → Save recovery kit_ creates one file with all private keys, the l
 - Save it again after every key rotation. The page warns you if the kit is older than the newest key.
 - Keep the file and the passphrase apart from each other, and both away from the Walquor server and the backup storage.
 
-Whoever has the kit and the passphrase can read all backups of the organization.
+Whoever has the kit and the passphrase can read all backups of the organization. With _Include storage access keys_, the kit also opens the storages.
 
 ## Offline recovery key
 

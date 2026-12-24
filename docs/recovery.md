@@ -13,7 +13,7 @@ The timeline shows what can be recovered, calculated from the backups and WAL th
 
 - **A point in time:** all transactions committed up to this moment are included. Choose a moment just _before_ the mistake.
 - **Latest possible:** everything in storage.
-- **End of a backup:** without further WAL.
+- **End of the chosen backup:** without further WAL.
 
 Times are stored in UTC. The form shows your time zone and UTC side by side.
 

@@ -1,0 +1,11 @@
+---
+import { type Language, texts } from '../i18n';
+interface Props {
+  state: 'current' | 'older' | 'missing';
+  language: Language;
+  english: string;
+}
+const { state, language, english } = Astro.props;
+const t = texts[language].docs;
+---
+{state !== 'current' && <p class="notice">{t[state]} {state === 'older' && <a href={english} data-language="en">{t.english}</a>}</p>}
