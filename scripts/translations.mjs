@@ -3,6 +3,7 @@
 //   node scripts/translations.mjs --stamp <file>...  record that these translations match the current English text
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { splitFences } from '../apps/site/src/plugins/fences.mjs';
 
 const LANGUAGES = ['ru', 'kk'];
 const root = 'apps/site/translations';
@@ -46,16 +47,23 @@ const difference = (a, b) => {
   }
   return out.slice(0, 8).join(', ');
 };
+const withoutComments = (text) =>
+  text
+    .split('<!--')
+    .map((x, i) => (i ? x.slice(x.indexOf('-->') + 3) : x))
+    .join('');
 const parts = (text) => {
-  const [, front = '', body] = /^(?:---\n([\s\S]*?)\n?---\n)?([\s\S]*)$/.exec(text);
-  const blocks = [];
-  const prose = body
-    .replace(/^( *)(```|~~~)[^\n]*\n[\s\S]*?^\1\2 *$/gm, (b) => {
-      // Comments may be translated.
-      blocks.push(b.replace(/(^|\s)(#|\/\/|--)\s.*$/gm, '$1').replace(/[ \t]+$/gm, ''));
-      return '';
-    })
-    .replace(/<!--[\s\S]*?-->/g, '');
+  const end = text.startsWith('---\n') ? text.indexOf('\n---\n', 3) : -1;
+  const front = end > 0 ? text.slice(4, end) : '';
+  const split = splitFences(withoutComments(end > 0 ? text.slice(end + 5) : text));
+  const { prose } = split;
+  // Comments may be translated.
+  const blocks = split.blocks.map((b) =>
+    b
+      .split('\n')
+      .map((l) => l.replace(/(^|\s)(#|\/\/|--)\s.*$/, '$1').trimEnd())
+      .join('\n'),
+  );
   const code = [];
   const plain = prose.replace(/(`+)(.+?)\1/g, (_, _q, c) => {
     code.push(c);

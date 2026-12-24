@@ -1,12 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import GithubSlugger from 'github-slugger';
+import { splitFences } from './fences.mjs';
 
 /** Addresses of the headings of an English document, in order. */
 function anchors(file) {
   const slugger = new GithubSlugger();
-  const text = readFileSync(file, 'utf8').replace(/^( *)(```|~~~)[\s\S]*?^\1\2 *$/gm, '');
-  return [...text.matchAll(/^#+ (.+)$/gm)].map((m) =>
+  const { prose } = splitFences(readFileSync(file, 'utf8'));
+  return [...prose.matchAll(/^#+ (.+)$/gm)].map((m) =>
     slugger.slug(m[1].replace(/[`*]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')),
   );
 }
