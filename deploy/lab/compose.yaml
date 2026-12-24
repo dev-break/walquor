@@ -4,7 +4,8 @@
 # geographic sites. All data is synthetic. Deploy it separately from any real installation.
 #
 #   cp .env.example .env && docker compose up -d --build
-#   In Coolify: new "Docker Compose" resource, compose file deploy/lab/compose.yaml, domain for service "lab" (port 8090).
+#   In Coolify: base directory /deploy/lab, compose file /compose.yaml, domain for service "lab" (port 8090).
+#   Coolify generates the values named SERVICE_*. Everywhere else they are unset, and .env provides the secrets.
 
 name: walquor-lab
 
@@ -17,7 +18,8 @@ x-hardening: &hardening
 x-branch: &branch
   <<: *hardening
   image: postgres:18
-  environment: { POSTGRES_PASSWORD: "${LAB_BRANCH_PASSWORD:?Set it in .env}" }
+  environment:
+    { POSTGRES_PASSWORD: "${LAB_BRANCH_PASSWORD:-${SERVICE_HEX_32_BRANCH:?Set LAB_BRANCH_PASSWORD in .env}}" }
   # The settings Walquor asks for in "Requirements". max_slot_wal_keep_size protects the disk if archiving stops.
   command:
     [
@@ -64,12 +66,12 @@ services:
     environment:
       LAB_WALQUOR_URL: http://walquor:8080
       LAB_WALQUOR_PUBLIC_URL: ${LAB_WALQUOR_PUBLIC_URL:-}
-      WALQUOR_SETUP_TOKEN: ${LAB_SETUP_TOKEN:?Set it in .env}
-      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:?Set it in .env}
-      LAB_VIEWER_PASSWORD: ${LAB_VIEWER_PASSWORD:-}
-      LAB_BRANCH_PASSWORD: ${LAB_BRANCH_PASSWORD}
+      WALQUOR_SETUP_TOKEN: ${LAB_SETUP_TOKEN:-${SERVICE_HEX_32_SETUP:?Set LAB_SETUP_TOKEN in .env}}
+      LAB_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:-${SERVICE_HEX_32_ADMIN:?Set LAB_ADMIN_PASSWORD in .env}}
+      LAB_VIEWER_PASSWORD: ${LAB_VIEWER_PASSWORD:-${SERVICE_HEX_32_VIEWER:-}}
+      LAB_BRANCH_PASSWORD: ${LAB_BRANCH_PASSWORD:-${SERVICE_HEX_32_BRANCH:?Set LAB_BRANCH_PASSWORD in .env}}
       LAB_S3_ACCESS_KEY: ${LAB_S3_ACCESS_KEY:-labaccess}
-      LAB_S3_SECRET_KEY: ${LAB_S3_SECRET_KEY:?Set it in .env}
+      LAB_S3_SECRET_KEY: ${LAB_S3_SECRET_KEY:-${SERVICE_HEX_32_STORAGE:?Set LAB_S3_SECRET_KEY in .env}}
       LAB_TRUST_PROXY: ${LAB_TRUST_PROXY:-}
       LAB_SESSIONS_PER_ADDRESS: ${LAB_SESSIONS_PER_ADDRESS:-1}
     volumes: ["lab-state:/data", "enroll:/enroll"]
@@ -87,9 +89,9 @@ services:
     depends_on: { metadata: { condition: service_healthy } }
     environment:
       WALQUOR_ROLE: server
-      WALQUOR_DATABASE_URL: postgres://walquor:${LAB_BRANCH_PASSWORD}@metadata:5432/walquor
-      WALQUOR_MASTER_KEY: ${LAB_MASTER_KEY:?Generate with openssl rand -base64 32}
-      WALQUOR_SETUP_TOKEN: ${LAB_SETUP_TOKEN}
+      WALQUOR_DATABASE_URL: postgres://walquor:${LAB_BRANCH_PASSWORD:-${SERVICE_HEX_32_BRANCH:?Set LAB_BRANCH_PASSWORD in .env}}@metadata:5432/walquor
+      WALQUOR_MASTER_KEY: ${LAB_MASTER_KEY:-${SERVICE_REALBASE64_32_MASTER:?Set LAB_MASTER_KEY in .env}}
+      WALQUOR_SETUP_TOKEN: ${LAB_SETUP_TOKEN:-${SERVICE_HEX_32_SETUP:?Set LAB_SETUP_TOKEN in .env}}
       WALQUOR_PUBLIC_URL: ${LAB_WALQUOR_PUBLIC_URL:-http://localhost:8091}
       WALQUOR_TRUST_PROXY: ${LAB_TRUST_PROXY:-}
       WALQUOR_TELEGRAM_API_URL: http://tgfake:18790
@@ -113,7 +115,12 @@ services:
   metadata:
     <<: *hardening
     image: postgres:18
-    environment: { POSTGRES_USER: walquor, POSTGRES_DB: walquor, POSTGRES_PASSWORD: "${LAB_BRANCH_PASSWORD}" }
+    environment:
+      {
+        POSTGRES_USER: walquor,
+        POSTGRES_DB: walquor,
+        POSTGRES_PASSWORD: "${LAB_BRANCH_PASSWORD:-${SERVICE_HEX_32_BRANCH:?Set LAB_BRANCH_PASSWORD in .env}}",
+      }
     volumes: ["metadata:/var/lib/postgresql"]
     mem_limit: 256m
     healthcheck:
@@ -137,7 +144,10 @@ services:
         "-ip.bind=0.0.0.0",
       ]
     environment:
-      { AWS_ACCESS_KEY_ID: "${LAB_S3_ACCESS_KEY:-labaccess}", AWS_SECRET_ACCESS_KEY: "${LAB_S3_SECRET_KEY}" }
+      {
+        AWS_ACCESS_KEY_ID: "${LAB_S3_ACCESS_KEY:-labaccess}",
+        AWS_SECRET_ACCESS_KEY: "${LAB_S3_SECRET_KEY:-${SERVICE_HEX_32_STORAGE:?Set LAB_S3_SECRET_KEY in .env}}",
+      }
     volumes: ["s3-a:/data"]
     mem_limit: 512m
   s3-b:
@@ -148,7 +158,7 @@ services:
     environment:
       {
         ROOT_ACCESS_KEY: "${LAB_S3_ACCESS_KEY:-labaccess}",
-        ROOT_SECRET_KEY: "${LAB_S3_SECRET_KEY}",
+        ROOT_SECRET_KEY: "${LAB_S3_SECRET_KEY:-${SERVICE_HEX_32_STORAGE:?Set LAB_S3_SECRET_KEY in .env}}",
         VGW_PORT: ":7070",
       }
     volumes: ["s3-b:/data"]
