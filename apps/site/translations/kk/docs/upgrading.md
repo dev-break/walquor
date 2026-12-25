@@ -3,12 +3,12 @@ title: Жаңарту
 description: Қауіпсіз жаңарту және қажет болса, ескі нұсқаға қайту.
 order: 23
 section: Operate
-source: bd0a18486542
+source: 75db5879f495
 ---
 
 1. [Шығарылым жазбаларын](https://github.com/dev-break/walquor/blob/main/CHANGELOG.md) оқыңыз.
 2. Метадеректер дерекқорының сақтық көшірмесін жасаңыз: _Settings → Back up now_ немесе `docker compose exec walquor walquor admin backup-metadata`.
-3. Бейне тегін (image tag) өзгертіңіз. `latest` емес, `0.1.0` сияқты нақты нұсқаларды пайдаланыңыз.
+3. Бейне тегін (image tag) өзгертіңіз. `latest` емес, `0.1.1` сияқты нақты нұсқаларды пайдаланыңыз.
 4. `docker compose pull && docker compose up -d`
 
 Миграциялар автоматты түрде және тек алға қарай орындалады. Орындалып жатқан тапсырмалар қайтарылып, жаңа нұсқада басынан басталады. WAL архивтеу тоқтаған жерінен жалғасады.

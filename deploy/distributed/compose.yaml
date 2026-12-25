@@ -5,7 +5,7 @@
 name: walquor-distributed
 
 x-server: &server
-  image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.0}
+  image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.1}
   restart: unless-stopped
   depends_on: { metadata: { condition: service_healthy } }
   environment: &server-env
@@ -21,7 +21,7 @@ x-server: &server
   cap_drop: ["ALL"]
 
 x-worker: &worker
-  image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.0}
+  image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.1}
   restart: unless-stopped
   depends_on: [proxy]
   stop_grace_period: 60s

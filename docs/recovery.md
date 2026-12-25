@@ -65,7 +65,7 @@ A recovered copy must not act on the outside world. Walquor starts it without TC
 Workers contain PostgreSQL with its contrib extensions. A _physical_ recovery also works with other extensions, but queries that need their library fail. _Logical_ restores fail if the extension is not installed. Build an image with the packages you need:
 
 ```dockerfile
-FROM ghcr.io/dev-break/walquor:0.1.0
+FROM ghcr.io/dev-break/walquor:0.1.1
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-18-pgvector postgresql-18-postgis-3 && rm -rf /var/lib/apt/lists/*
 USER walquor

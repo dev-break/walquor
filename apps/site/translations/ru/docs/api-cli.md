@@ -3,7 +3,7 @@ title: API и командная строка
 description: Как автоматизировать всё, что умеет консоль.
 order: 19
 section: Operate
-source: c4555322072c
+source: 04b07d56b92c
 ---
 
 ## API
@@ -36,7 +36,7 @@ curl -H "Authorization: Bearer $TOKEN" https://walquor.example.com/api/v1/orgs/a
 Клиент входит в образ:
 
 ```bash
-alias walquor='docker run --rm -it -e WALQUOR_URL -e WALQUOR_TOKEN -e WALQUOR_ORG ghcr.io/dev-break/walquor:0.1.0'
+alias walquor='docker run --rm -it -e WALQUOR_URL -e WALQUOR_TOKEN -e WALQUOR_ORG ghcr.io/dev-break/walquor:0.1.1'
 export WALQUOR_URL=https://walquor.example.com WALQUOR_TOKEN=wqt_… WALQUOR_ORG=acme
 
 walquor status                       # код возврата 2, если что-то требует внимания

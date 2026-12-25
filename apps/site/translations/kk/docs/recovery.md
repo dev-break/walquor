@@ -3,7 +3,7 @@ title: Қалпына келтіру
 description: Белгілі бір сәтке, басқа серверге немесе файл түрінде қалпына келтіру.
 order: 8
 section: Recovery
-source: 9cbc148bf041
+source: 387cf1dcf018
 ---
 
 Қалпына келтіру бастапқы серверді ешқашан өзгертпейді. Ол әрқашан соның қасында, бөлек орындалады.
@@ -66,7 +66,7 @@ _Automatic_ (автоматты) режимі бірінші ақаусыз қо
 Воркерлерде PostgreSQL және оның contrib кеңейтімдері бар. _Физикалық_ қалпына келтіру басқа кеңейтімдермен де жұмыс істейді, бірақ олардың кітапханасын қажет ететін сұраныстар қатемен аяқталады. Кеңейтім орнатылмаған болса, _логикалық_ қалпына келтіру сәтсіз аяқталады. Қажетті пакеттері бар бейне құрастырыңыз:
 
 ```dockerfile
-FROM ghcr.io/dev-break/walquor:0.1.0
+FROM ghcr.io/dev-break/walquor:0.1.1
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-18-pgvector postgresql-18-postgis-3 && rm -rf /var/lib/apt/lists/*
 USER walquor

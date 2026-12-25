@@ -35,7 +35,7 @@ Errors have a stable `code`, a readable `message` and, where useful, a `hint`:
 The client is part of the image:
 
 ```bash
-alias walquor='docker run --rm -it -e WALQUOR_URL -e WALQUOR_TOKEN -e WALQUOR_ORG ghcr.io/dev-break/walquor:0.1.0'
+alias walquor='docker run --rm -it -e WALQUOR_URL -e WALQUOR_TOKEN -e WALQUOR_ORG ghcr.io/dev-break/walquor:0.1.1'
 export WALQUOR_URL=https://walquor.example.com WALQUOR_TOKEN=wqt_… WALQUOR_ORG=acme
 
 walquor status                       # exit code 2 if something needs attention

@@ -3,7 +3,7 @@ title: План действий при аварии
 description: Пошаговые инструкции на случай аварии, включая потерю самого Walquor.
 order: 25
 section: Recovery
-source: fbc99d74a13d
+source: b58dbbe20804
 ---
 
 Распечатайте эту страницу. Во время аварии может не работать именно та система, которая её показывает.
@@ -106,7 +106,7 @@ walquor-recover restore --repo ./repo --keys keys.txt --backup ID --target ./dat
 С образом вместо установленных инструментов:
 
 ```bash
-docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.0 list --repo ./repo
+docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.1 list --repo ./repo
 ```
 
 Логическую копию вручную восстановить ещё проще:

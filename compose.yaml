@@ -8,7 +8,7 @@ name: walquor
 
 services:
   walquor:
-    image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.0}
+    image: ${WALQUOR_IMAGE:-ghcr.io/dev-break/walquor:0.1.1}
     build:
       context: .
       dockerfile: docker/Dockerfile

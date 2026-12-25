@@ -47,7 +47,7 @@ RUN npm run build -w packages/server && npm run build -w apps/web
 RUN npm ci --omit=dev --no-audit --no-fund --ignore-scripts -w packages/server
 
 FROM runtime AS walquor
-ARG VERSION=0.1.0
+ARG VERSION=0.1.1
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Walquor" \
       org.opencontainers.image.description="Open-source PostgreSQL backup and disaster recovery platform" \

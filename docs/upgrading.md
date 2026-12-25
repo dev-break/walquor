@@ -7,7 +7,7 @@ section: Operate
 
 1. Read the [release notes](https://github.com/dev-break/walquor/blob/main/CHANGELOG.md).
 2. Back up the metadata database: _Settings → Back up now_, or `docker compose exec walquor walquor admin backup-metadata`.
-3. Change the image tag. Use exact versions such as `0.1.0`, not `latest`.
+3. Change the image tag. Use exact versions such as `0.1.1`, not `latest`.
 4. `docker compose pull && docker compose up -d`
 
 Migrations run automatically and only forward. Running jobs are handed back and start again on the new version. WAL archiving resumes where it stopped.

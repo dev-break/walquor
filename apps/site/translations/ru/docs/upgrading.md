@@ -3,12 +3,12 @@ title: Обновление
 description: Как безопасно обновиться и при необходимости вернуться назад.
 order: 23
 section: Operate
-source: bd0a18486542
+source: 75db5879f495
 ---
 
 1. Прочитайте [список изменений](https://github.com/dev-break/walquor/blob/main/CHANGELOG.md).
 2. Создайте резервную копию базы метаданных: _Settings → Back up now_ или `docker compose exec walquor walquor admin backup-metadata`.
-3. Измените тег образа. Указывайте точную версию, например `0.1.0`, а не `latest`.
+3. Измените тег образа. Указывайте точную версию, например `0.1.1`, а не `latest`.
 4. `docker compose pull && docker compose up -d`
 
 Миграции выполняются автоматически и только вперёд. Выполняемые задания возвращаются в очередь и начинаются заново уже на новой версии. Архивирование WAL возобновляется с места остановки.
