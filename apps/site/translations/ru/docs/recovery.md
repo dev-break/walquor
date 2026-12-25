@@ -3,7 +3,7 @@ title: Восстановление
 description: Восстановление на момент времени, на другой сервер или в файл.
 order: 8
 section: Recovery
-source: 9cbc148bf041
+source: 387cf1dcf018
 ---
 
 Восстановление никогда не меняет исходный сервер. Оно всегда выполняется рядом с ним.
@@ -66,7 +66,7 @@ docker run -d --name restored -p 5433:5432 -v /path/to/directory:/var/lib/postgr
 В воркерах есть PostgreSQL с расширениями contrib. _Физическое_ восстановление работает и с другими расширениями, но запросы, которым нужна их библиотека, завершатся ошибкой. _Логическое_ восстановление не удастся, если расширение не установлено. Соберите образ с нужными пакетами:
 
 ```dockerfile
-FROM ghcr.io/dev-break/walquor:0.1.0
+FROM ghcr.io/dev-break/walquor:0.1.1
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-18-pgvector postgresql-18-postgis-3 && rm -rf /var/lib/apt/lists/*
 USER walquor

@@ -3,7 +3,7 @@ title: Апат кезіндегі әрекет жоспары
 description: Төтенше жағдайларға, соның ішінде Walquor-дың өзі жоғалған жағдайға арналған қадамдық нұсқаулық.
 order: 25
 section: Recovery
-source: fbc99d74a13d
+source: b58dbbe20804
 ---
 
 Бұл бетті басып шығарып алыңыз. Төтенше жағдайда дәл осы бетті көрсететін жүйенің өзі істен шығуы мүмкін.
@@ -106,7 +106,7 @@ walquor-recover restore --repo ./repo --keys keys.txt --backup ID --target ./dat
 Орнатылған құралдардың орнына бейнені қолдану:
 
 ```bash
-docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.0 list --repo ./repo
+docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.1 list --repo ./repo
 ```
 
 Логикалық көшірмені қолмен қалпына келтіру одан да оңай:

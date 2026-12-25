@@ -105,7 +105,7 @@ walquor-recover restore --repo ./repo --keys keys.txt --backup ID --target ./dat
 With the image instead of installed tools:
 
 ```bash
-docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.0 list --repo ./repo
+docker run --rm -it -v "$PWD:/w" -w /w --user "$(id -u)" --entrypoint walquor-recover ghcr.io/dev-break/walquor:0.1.1 list --repo ./repo
 ```
 
 By hand, a logical backup is even simpler:

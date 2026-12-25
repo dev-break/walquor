@@ -2,9 +2,9 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org). Before 1.0, minor versions may contain incompatible changes. They are marked.
 
-## Unreleased
+## 0.1.1 (2026-12-25)
 
-**Version 0.1.0 can restore too little data and still report success.** This affects physical backups that are restored to a moment in time. Do not use 0.1.0 for such a restore.
+**Version 0.1.0 can restore too little data and still report success.** This affects physical backups that are restored to a moment in time. Update to 0.1.1, and repeat such restores if you made them with 0.1.0 and rely on the result.
 
 It happens when the number of WAL segments since the server was created gains a digit between the backup and the newest stored WAL, for example from 9 to 10 or from 999 to 1000. The restored database then has the state of the backup, without later transactions. The stored backups and WAL are complete and need no repair. Restores to the latest state are not affected.
 

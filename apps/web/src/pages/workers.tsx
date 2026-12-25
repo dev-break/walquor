@@ -197,4 +197,4 @@ export function Workers() {
   );
 }
 const cmd = (e: any) =>
-  `docker run -d --name walquor-worker --restart unless-stopped \\\n  -e WALQUOR_ROLE=worker \\\n  -e WALQUOR_SERVER_URL=${e.serverUrl} \\\n  -e WALQUOR_WORKER_NAME=$(hostname) \\\n  -e WALQUOR_WORKER_TOKEN=${e.token} \\\n  -v walquor-worker:/var/lib/walquor \\\n  ghcr.io/dev-break/walquor:0.1.0`;
+  `docker run -d --name walquor-worker --restart unless-stopped \\\n  -e WALQUOR_ROLE=worker \\\n  -e WALQUOR_SERVER_URL=${e.serverUrl} \\\n  -e WALQUOR_WORKER_NAME=$(hostname) \\\n  -e WALQUOR_WORKER_TOKEN=${e.token} \\\n  -v walquor-worker:/var/lib/walquor \\\n  ghcr.io/dev-break/walquor:0.1.1`;
